@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Bodoni:ital,wght@0,400..700;1,400..700&family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap">
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 
@@ -214,6 +214,15 @@
       </div>
     </div>
 
+    <!-- Tap to begin. Browsers refuse to play sound until someone has tapped,
+         clicked or pressed a key on the page; speaking, holding up a shape or a
+         hand gesture does not count. One tap here unlocks the voice for the whole
+         visit, and starts the experience. -->
+    <div id="beginScreen" class="begin-screen" role="button" tabindex="0" aria-label="Tap to begin">
+      <p class="begin-title">Tales from the Stars</p>
+      <p class="begin-tap">Tap to begin</p>
+    </div>
+
     <!-- Scene switcher: an authoring control, not part of the experience. Its
          contents are built in js/app.js from the SCENES list. -->
     <div id="sceneBar" class="scene-bar" aria-label="Scene switcher"></div>
@@ -412,14 +421,14 @@
      to keep serving a stale js/app.js or js/handGestures.js even across a hard
      reload. Bump CACHE_BUST (find-and-replace the value below) after editing
      any local script, so its URL is one the browser has never cached. -->
-<script src="data/catalog.js?v=12"></script>
-<script src="js/astro.js?v=12"></script>
-<script src="js/sky.js?v=12"></script>
-<script src="js/readings.js?v=12"></script>
-<script src="js/handGestures.js?v=12"></script>
-<script src="js/app.js?v=12"></script>
+<script src="data/catalog.js?v=13"></script>
+<script src="js/astro.js?v=13"></script>
+<script src="js/sky.js?v=13"></script>
+<script src="js/readings.js?v=13"></script>
+<script src="js/handGestures.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 <!-- objectTrainer.js loads MediaPipe Tasks Vision itself via a dynamic import,
      since it's an ES module (vision_bundle.mjs) rather than a classic script. -->
-<script src="js/objectTrainer.js?v=12"></script>
+<script src="js/objectTrainer.js?v=13"></script>
 </body>
 </html>

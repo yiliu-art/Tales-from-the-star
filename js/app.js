@@ -1752,6 +1752,24 @@
     /* --- the card prompt (scene 3) --- */
     // Stands in for the card-detection model until it's wired up: a tap here
     // is "the card was read", so it advances straight to the reveal.
+    /* --- tap to begin: unlocks sound for the visit, then starts --- */
+    const beginScreen = $('beginScreen');
+    const begin = () => {
+      if (beginScreen.classList.contains('is-leaving')) return;
+      beginScreen.classList.add('is-leaving');
+      setTimeout(() => { beginScreen.hidden = true; }, prefersReducedMotion ? 0 : 900);
+      // From the opening sky the experience starts at scene 1. Opened straight
+      // onto a later scene (?scene=N), stay there and say its narration again,
+      // now that the browser will let it be heard.
+      if (state.scene === 0) setScene(1);
+      else startSceneNarration();
+    };
+    beginScreen.addEventListener('click', begin);
+    beginScreen.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); begin(); }
+    });
+    beginScreen.focus();
+
     $('cardScene').addEventListener('click', () => setScene(4));
     $('gestureTopics').addEventListener('click', (e) => {
       const b = e.target.closest('.gesture-topic-card');

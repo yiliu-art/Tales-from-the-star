@@ -847,6 +847,41 @@ input.bad { border-color: var(--bad); background: rgba(224, 115, 107, 0.14); }
   .reveal-trait { font-size: 15px; }
 }
 
+/* --------------------------------------------------------- tap to begin --- */
+
+/* Over everything until the first tap, which is what lets the browser play the
+   narration. The sky and backdrop stay visible through a dark veil. */
+.begin-screen {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 22px;
+  background: radial-gradient(ellipse at center, rgba(4, 6, 12, 0.45), rgba(4, 6, 12, 0.82));
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.9s ease;
+}
+.begin-screen[hidden] { display: none !important; }
+.begin-screen.is-leaving { opacity: 0; pointer-events: none; }
+.begin-screen:focus-visible { outline: none; }
+.begin-title {
+  margin: 0; font: 700 clamp(38px, 5vw, 72px) "Libre Bodoni", serif; color: #fff;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7); text-align: center;
+}
+.begin-tap {
+  margin: 0; padding: 10px 26px; border-radius: 999px;
+  border: 1px solid rgba(227, 199, 127, 0.6);
+  font: 500 clamp(17px, 1.6vw, 22px) "EB Garamond", serif; letter-spacing: 0.08em;
+  color: var(--zodiac);
+  animation: begin-pulse 2.4s ease-in-out infinite;
+}
+@keyframes begin-pulse {
+  0%, 100% { opacity: 0.55; box-shadow: 0 0 0 rgba(227, 199, 127, 0); }
+  50% { opacity: 1; box-shadow: 0 0 26px rgba(227, 199, 127, 0.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .begin-tap { animation: none; opacity: 1; }
+  .begin-screen { transition: none; }
+}
+
 /* ------------------------------------------------------- gesture topics --- */
 
 /* Scene 5: three directions to explore, each chosen by a held hand gesture or a
