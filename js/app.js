@@ -169,7 +169,9 @@
     selected: null,
     hovered: null,
     scene: 0,
-    showSceneBar: true,
+    // Both hidden for visitors; switch back on under Explore > What you can see.
+    showSceneBar: false,
+    showPlaceTime: false,
     zodiacIndex: 0,
     birthdateStep: 'ask',
     birthDate: null,
@@ -723,7 +725,7 @@
     const gestureTopicsScene = state.scene === 5;
     const takeover = zodiacScene || birthdateScene || cardScene || revealScene || gestureTopicsScene;
     $('sky').hidden = takeover;
-    document.querySelector('.hud-tl').hidden = takeover;
+    document.querySelector('.hud-tl').hidden = takeover || !state.showPlaceTime;
     document.querySelector('.hud-tr').hidden = takeover;
     $('zodiacScene').hidden = !zodiacScene;
     $('birthdateScene').hidden = !birthdateScene;
@@ -1853,7 +1855,7 @@
       showZodiac: 'tZodiac', showCircumpolar: 'tCircumpolar', showLines: 'tLines',
       showLabels: 'tLabels', showStarNames: 'tStarNames', showMilkyWay: 'tMilkyWay',
       showBackdrop: 'tBackdrop', showGround: 'tGround',
-      showGlyphs: 'tGlyphs', twinkle: 'tTwinkle', showSceneBar: 'tSceneBar',
+      showGlyphs: 'tGlyphs', twinkle: 'tTwinkle', showSceneBar: 'tSceneBar', showPlaceTime: 'tPlaceTime',
       narration: 'tNarration',
     };
     for (const [key, id] of Object.entries(toggles)) {
@@ -1862,6 +1864,8 @@
       el.addEventListener('change', () => {
         state[key] = el.checked;
         if (key === 'showBackdrop') syncBackdrop();
+        if (key === 'showSceneBar') renderSceneBar();
+        if (key === 'showPlaceTime') updateSceneVisibility();
         if (key === 'narration') {
           if (state.narration) startSceneNarration(); else stopNarration();
         }
