@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 800 800">
+  <title>Shape 9: Heart - one notch, one point</title>
+  <!-- Tales from the Stars card shape 9. Canvas 8 x 8 cm (1 unit = 0.1 mm);
+       the shape stays inside 7.6 x 7.6 cm. Solid fill, no strokes: holes are real
+       cut-outs (evenodd), so it prints and cuts correctly and reads as a hole to a
+       camera whatever colour the card is. -->
+  <path d="M400 745 C150 575 20 435 20 280 C20 145 120 55 235 55 C315 55 370 100 400 165 C430 100 485 55 565 55 C680 55 780 145 780 280 C780 435 650 575 400 745 Z" fill="#000" fill-rule="evenodd"/>
+</svg>

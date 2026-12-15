@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 800 800">
+  <title>Soft shape 6: Burst - eight sharp points</title>
+  <!-- Tales from the Stars card shape 6, soft set. Canvas 8 x 8 cm (1 unit = 0.1 mm);
+       the shape's larger side is 7.6 cm. Solid fill; holes are real cut-outs. -->
+  <path d="M400.0 20.0 L466.9 238.5 L668.7 131.3 L561.5 333.1 L780.0 400.0 L561.5 466.9 L668.7 668.7 L466.9 561.5 L400.0 780.0 L333.1 561.5 L131.3 668.7 L238.5 466.9 L20.0 400.0 L238.5 333.1 L131.3 131.3 L333.1 238.5 Z" fill="#000" fill-rule="evenodd"/>
+</svg>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297">
+  <title>Tales from the Stars - the 12 card shapes</title>
+  <!-- One A3 landscape sheet (420 x 297 mm), 1 unit = 1 mm. Each shape sits in its
+       own true-size 8 x 8 cm square and is no larger than 7.6 x 7.6 cm. Print at
+       100% / actual size. The dashed grey squares are cutting guides and the grey
+       labels are for reference: delete the "guides" style lines below to hide both. -->
+  <style>
+    .guide { fill: none; stroke: #b5b5b5; stroke-width: 0.2; stroke-dasharray: 1.5 1.5; }
+    .label { font: 3.4px sans-serif; fill: #888; text-anchor: middle; }
+  </style>
+  <g id="shape-01" transform="translate(27.5 10.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M20 400 A380 380 0 1 0 780 400 A380 380 0 1 0 20 400 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">1 · circle</text>
+  </g>
+  <g id="shape-02" transform="translate(122.5 10.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M20 400 A380 380 0 1 0 780 400 A380 380 0 1 0 20 400 Z M225 400 A175 175 0 1 0 575 400 A175 175 0 1 0 225 400 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">2 · ring</text>
+  </g>
+  <g id="shape-03" transform="translate(217.5 10.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M400 70.9 L780 729.1 L20 729.1 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">3 · triangle</text>
+  </g>
+  <g id="shape-04" transform="translate(312.5 10.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M50 50 L750 50 L750 750 L50 750 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">4 · square</text>
+  </g>
+  <g id="shape-05" transform="translate(27.5 105.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M400 56.3 L489.3 313.3 L761.4 318.9 L544.6 483.3 L623.4 743.7 L400 588.3 L176.6 743.7 L255.4 483.3 L38.6 318.9 L310.7 313.3 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">5 · star</text>
+  </g>
+  <g id="shape-06" transform="translate(122.5 105.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M273.3 20 L526.7 20 L526.7 273.3 L780 273.3 L780 526.7 L526.7 526.7 L526.7 780 L273.3 780 L273.3 526.7 L20 526.7 L20 273.3 L273.3 273.3 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">6 · plus</text>
+  </g>
+  <g id="shape-07" transform="translate(217.5 105.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M418.3 20.4 A380 380 0 1 0 767.5 496.6 A300 300 0 1 1 418.3 20.4 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">7 · crescent</text>
+  </g>
+  <g id="shape-08" transform="translate(312.5 105.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M312.8 400 A200 200 0 1 1 487.2 400 A200 200 0 1 1 312.8 400 Z M312 220 A88 88 0 1 0 488 220 A88 88 0 1 0 312 220 Z M312 580 A88 88 0 1 0 488 580 A88 88 0 1 0 312 580 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">8 · eight</text>
+  </g>
+  <g id="shape-09" transform="translate(27.5 200.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M400 745 C150 575 20 435 20 280 C20 145 120 55 235 55 C315 55 370 100 400 165 C430 100 485 55 565 55 C680 55 780 145 780 280 C780 435 650 575 400 745 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">9 · heart</text>
+  </g>
+  <g id="shape-10" transform="translate(122.5 200.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M20 290 L430 290 L430 70 L780 400 L430 730 L430 510 L20 510 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">10 · arrow</text>
+  </g>
+  <g id="shape-11" transform="translate(217.5 200.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M400 70.9 L780 729.1 L20 729.1 Z M400 325.4 L559.6 601.8 L240.4 601.8 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">11 · triangle hole</text>
+  </g>
+  <g id="shape-12" transform="translate(312.5 200.5)">
+    <rect class="guide" width="80" height="80"/>
+    <path transform="scale(0.1)" d="M50 50 L750 50 L750 750 L50 750 Z M253 253 L547 253 L547 547 L253 547 Z" fill="#000" fill-rule="evenodd"/>
+    <text class="label" x="40" y="85.5">12 · square hole</text>
+  </g>
+</svg>

@@ -45,8 +45,8 @@
    * that says two things says them in order rather than over itself.
    *
    * Scene 4 is not listed because it depends on the sign, and the topic readings
-   * (topic_<sign>_<love|work|friendship>.mp3) are not listed because nothing yet
-   * chooses a topic — see the note in assets/sounds about what is still unwired.
+   * (topic_<sign>_<love|work|friendship>.mp3) are not listed because the visitor
+   * chooses one on scene 5 with a gesture - see chooseTopic().
    */
   const SOUND_DIR = 'assets/sounds/';
   const NARRATION = {
@@ -730,12 +730,15 @@
     $('cardScene').hidden = !cardScene;
     $('revealScene').hidden = !revealScene;
     $('gestureTopicsScene').hidden = !gestureTopicsScene;
+    $('skyCamHint').hidden = state.scene !== 6;
+    $('skyCamHint').classList.remove('is-faded');
     if (zodiacScene) startZodiacSlideshow(); else stopZodiacSlideshow();
     // Always enter scene 1 ungated: the gate is earned by the narration finishing.
     hideZodiacGate();
     if (birthdateScene) startBirthdateScene(); else stopBirthdateScene();
     if (cardScene) renderCardScene();
-    if (cardScene) startCamera(); else stopCamera();
+    if (gestureTopicsScene) renderGestureScene(); else stopGestureScene();
+    if (CAMERA_TARGETS[state.scene]) startCamera(state.scene); else stopCamera();
     if (revealScene) renderRevealScene();
     cancelRevealAdvance();
     if (revealScene) scheduleRevealAdvance();
@@ -958,8 +961,10 @@
   /* ------------------------------------------------------------- camera --- */
 
   /*
-   * The camera opens with scene 3, because that is the scene where a card is held
-   * up to be recognised, and closes again the moment the scene ends. Nothing here
+   * The camera opens with scene 3, where a shape is held up to be recognised
+   * (js/objectTrainer.js reads cardCamVideo), with scene 5, where a hand gesture
+   * chooses a topic, and with scene 6, where the hand moves the sky. It closes
+   * again the moment the scene ends. Nothing here
    * records or uploads anything: the stream feeds a preview element so the visitor
    * can see the card is being looked at, and is exposed on window.__sky for the
    * card-detection model to read frames from.
@@ -971,23 +976,34 @@
   let cameraStream = null;
   let cameraSession = 0;
 
-  function setCameraState(scene, state_, label) {
-    scene.dataset.camera = state_;
-    if (label !== undefined) $('cardCamLabel').textContent = label;
+  // The elements each camera scene shows its preview in.
+  const CAMERA_TARGETS = {
+    3: { scene: 'cardScene', wrap: 'cardCam', video: 'cardCamVideo', label: 'cardCamLabel' },
+    5: { scene: 'gestureTopicsScene', wrap: 'gestureCam', video: 'gestureCamVideo', label: 'gestureCamLabel' },
+    6: { scene: 'skyCam', wrap: 'skyCam', video: 'skyCamVideo', label: 'skyCamLabel' },
+  };
+
+  function setCameraState(target, state_, label) {
+    $(target.scene).dataset.camera = state_;
+    if (label !== undefined) $(target.label).textContent = label;
   }
 
-  async function startCamera() {
-    const scene = $('cardScene');
+  async function startCamera(sceneNo = 3) {
+    const target = CAMERA_TARGETS[sceneNo];
+    if (!target) return;
+    // Moving straight from one camera scene to another hands the device over
+    // rather than holding two streams.
+    stopCamera();
     const session = ++cameraSession;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraState(scene, 'unsupported', 'no camera here');
-      $('cardCam').hidden = true;
+      setCameraState(target, 'unsupported', 'no camera here');
+      $(target.wrap).hidden = true;
       return;
     }
 
-    $('cardCam').hidden = false;
-    setCameraState(scene, 'starting', 'looking…');
+    $(target.wrap).hidden = false;
+    setCameraState(target, 'starting', 'looking…');
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -996,32 +1012,38 @@
       });
       // They may have left the scene during the permission prompt, which can sit
       // there indefinitely — in that case hand the camera straight back.
-      if (session !== cameraSession || state.scene !== 3) {
+      if (session !== cameraSession || state.scene !== sceneNo) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
       cameraStream = stream;
-      const video = $('cardCamVideo');
+      const video = $(target.video);
       video.srcObject = stream;
       try { await video.play(); } catch { /* autoplay of a muted stream, fine */ }
-      setCameraState(scene, 'live', 'looking…');
+      setCameraState(target, 'live', 'looking…');
+      if (sceneNo === 5) startGestureReading(video);
+      if (sceneNo === 6) startHandPanning(video);
     } catch (err) {
       if (session !== cameraSession) return;
       const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
-      setCameraState(scene, 'blocked', denied ? 'camera blocked' : 'no camera found');
+      const fallback = sceneNo === 5 ? ' - tap a topic' : sceneNo === 6 ? ' - drag instead' : '';
+      setCameraState(target, 'blocked', (denied ? 'camera blocked' : 'no camera found') + fallback);
     }
   }
 
   function stopCamera() {
     cameraSession++;
+    if (window.Gestures) window.Gestures.stop();
     if (cameraStream) {
       cameraStream.getTracks().forEach((t) => t.stop());
       cameraStream = null;
     }
-    const video = $('cardCamVideo');
-    if (video) video.srcObject = null;
-    $('cardCam').hidden = true;
-    delete $('cardScene').dataset.camera;
+    for (const target of Object.values(CAMERA_TARGETS)) {
+      const video = $(target.video);
+      if (video) video.srcObject = null;
+      $(target.wrap).hidden = true;
+      delete $(target.scene).dataset.camera;
+    }
   }
 
   /* --------------------------------------------------------- card scene --- */
@@ -1067,6 +1089,209 @@
     }
     const lines = svg.querySelector('g[stroke-dasharray]');
     if (lines) lines.classList.add('card-lines');
+  }
+
+  /* ------------------------------------------------------ gesture scene --- */
+
+  /*
+   * Scene 5: three topics, each chosen with a held hand gesture (see
+   * js/gestures.js) or a tap. Choosing one plays that topic's reading for the
+   * visitor's sign, cutting off the scene's introduction if it is still speaking.
+   *
+   * Topic readings exist for the same five signs as the reveals. The others are
+   * silent and say so on screen rather than borrowing another sign's voice.
+   */
+  const TOPIC_SIGN_FILES = {
+    Ari: 'aries', Tau: 'taurus', Gem: 'gemini', Cnc: 'cancer', Lib: 'libra',
+  };
+  const TOPIC_NAMES = { love: 'love', work: 'career', friendship: 'friendship' };
+
+  function topicClipFor(abbrev, topic) {
+    const sign = TOPIC_SIGN_FILES[abbrev];
+    return sign ? `topic_${sign}_${topic}.mp3` : null;
+  }
+
+  function topicButtons() {
+    return [...$('gestureTopics').querySelectorAll('.gesture-topic-card')];
+  }
+
+  function renderGestureScene() {
+    $('gestureTopics').classList.remove('has-choice');
+    $('gestureTopicsScene').classList.remove('has-reading');
+    $('gestureReading').hidden = true;
+    $('gestureAgain').hidden = true;
+    for (const b of topicButtons()) {
+      b.classList.remove('is-seen', 'is-chosen');
+      b.querySelector('.gesture-meter > span').style.width = '0';
+    }
+  }
+
+  function stopGestureScene() {
+    if (window.Gestures) window.Gestures.stop();
+  }
+
+  function chooseTopic(topic) {
+    if (state.scene !== 5 || !TOPIC_NAMES[topic]) return;
+    $('gestureTopics').classList.add('has-choice');
+    for (const b of topicButtons()) b.classList.toggle('is-chosen', b.dataset.topic === topic);
+
+    const abbrev = state.detectedZodiac || ZODIAC_ORDER[0];
+    const con = data && data.conByAbbrev[abbrev];
+    const signName = con ? con.name : 'your sign';
+    const clip = topicClipFor(abbrev, topic);
+    showReading(abbrev, signName, topic);
+    // Cuts off the introduction (or a previous topic) so they never overlap.
+    playNarration(clip ? [clip] : []);
+  }
+
+  // The written reading for the chosen topic, from js/readings.js. Re-inserted on
+  // each choice so its fade-in plays again when the visitor switches topic.
+  function showReading(abbrev, signName, topic) {
+    const entry = (window.TOPIC_READINGS || {})[abbrev]?.[topic];
+    $('gestureReadingEyebrow').textContent = `${signName} · ${TOPIC_NAMES[topic]}`;
+    $('gestureReadingTitle').textContent = entry ? entry.title : '';
+    $('gestureReadingText').textContent = entry ? entry.text : 'This reading is still being written.';
+    const panel = $('gestureReading');
+    panel.hidden = true;
+    void panel.offsetWidth;          // restart the fade-in animation
+    panel.hidden = false;
+    $('gestureTopicsScene').classList.add('has-reading');
+    $('gestureAgain').hidden = false;
+  }
+
+  function startGestureReading(video) {
+    const label = $('gestureCamLabel');
+    if (!window.Gestures) { label.textContent = 'tap a topic'; return; }
+    window.Gestures.start({
+      video,
+      canvas: $('gestureCamCanvas'),
+      onStatus: (status) => {
+        if (state.scene !== 5) return;
+        if (status === 'loading') label.textContent = 'waking up…';
+        if (status === 'ready') label.textContent = 'show me your hand';
+        if (status === 'unavailable') label.textContent = 'gestures unavailable - tap a topic';
+      },
+      onUpdate: ({ gesture, progress, hand }) => {
+        if (state.scene !== 5) return;
+        for (const b of topicButtons()) {
+          const mine = b.dataset.topic === gesture;
+          b.classList.toggle('is-seen', mine);
+          if (!b.classList.contains('is-chosen')) {
+            b.querySelector('.gesture-meter > span').style.width = `${mine ? progress * 100 : 0}%`;
+          }
+        }
+        label.textContent = gesture ? `${TOPIC_NAMES[gesture]}…`
+          : hand ? 'hold a gesture' : 'show me your hand';
+      },
+      onChoose: chooseTopic,
+    });
+  }
+
+  /* ----------------------------------------------------- hand panning --- */
+
+  /*
+   * Scene 6: an open hand held up to the camera grabs the sky, and moving it
+   * drags the view, exactly as dragging with a mouse does (same directions, so
+   * the sky follows the hand). Closing the hand or taking it away lets go, so
+   * the visitor can reposition without the view jumping.
+   *
+   * The palm position is smoothed, and tiny movements are ignored, because hand
+   * landmarks jitter by a few pixels even when a hand is perfectly still.
+   */
+  // Degrees of sky per full camera-width of hand movement, as a multiple of the
+  // field of view. 1.6 means sweeping across the frame turns 1.6 screens' worth.
+  const HAND_PAN_GAIN = 1.6;
+  const HAND_PAN_SMOOTH = 0.45;      // 0-1, share of each new reading taken
+  const HAND_PAN_DEADZONE = 0.0025;  // movement smaller than this is jitter
+  const HAND_PAN_RELEASE_MS = 180;   // an open hand can blink out this long
+
+  /*
+   * Pinch to zoom, like two fingers on a phone: thumb and index spread apart
+   * zooms in, brought together zooms out. Measured against where the pinch
+   * started, so taking hold never jumps the view; only the change counts.
+   */
+  const HAND_ZOOM_SMOOTH = 0.35;
+  const HAND_ZOOM_DEADZONE = 0.05;   // relative change in spread treated as jitter
+  const HAND_ZOOM_MIN_SPREAD = 0.15; // fingertips touching: stops the ratio blowing up
+  const HAND_ZOOM_SETTLE_FRAMES = 6;  // the first readings of a new pinch wobble
+
+  function startHandPanning(video) {
+    const label = $('skyCamLabel');
+    const tile = $('skyCam');
+    if (!window.Gestures) { label.textContent = 'drag to look around'; return; }
+    let grip = null;        // smoothed palm position while the hand is open
+    let lastOpen = 0;
+    let zoomGrip = null;    // { spread, fov, smooth } while pinching
+    let lastPinch = 0;
+    let everPanned = false;
+
+    window.Gestures.start({
+      video,
+      canvas: $('skyCamCanvas'),
+      onStatus: (status) => {
+        if (state.scene !== 6) return;
+        if (status === 'loading') label.textContent = 'waking up…';
+        if (status === 'ready') label.textContent = 'show an open hand';
+        if (status === 'unavailable') label.textContent = 'hand tracking unavailable - drag instead';
+      },
+      onFrame: ({ open, palm, spread }) => {
+        if (state.scene !== 6) return;
+        const now = performance.now();
+
+        // Zoom takes priority: a pinching hand never pans.
+        if (spread != null) {
+          lastPinch = now;
+          grip = null;
+          const sp = Math.max(HAND_ZOOM_MIN_SPREAD, spread);
+          if (!zoomGrip) {
+            zoomGrip = { spread: sp, fov: state.fov, smooth: sp, frames: 0 };
+          } else if (zoomGrip.frames < HAND_ZOOM_SETTLE_FRAMES) {
+            // Still settling: follow the reading, and take hold where it lands.
+            zoomGrip.smooth += (sp - zoomGrip.smooth) * HAND_ZOOM_SMOOTH;
+            zoomGrip.spread = zoomGrip.smooth;
+            zoomGrip.frames++;
+          } else {
+            zoomGrip.smooth += (sp - zoomGrip.smooth) * HAND_ZOOM_SMOOTH;
+            const ratio = zoomGrip.smooth / zoomGrip.spread;
+            if (Math.abs(ratio - 1) > HAND_ZOOM_DEADZONE) {
+              // Count only the change beyond the jitter margin, so crossing it
+              // starts the zoom from where it was rather than jumping.
+              const eff = ratio > 1 ? ratio / (1 + HAND_ZOOM_DEADZONE) : ratio / (1 - HAND_ZOOM_DEADZONE);
+              state.fov = clampFov(zoomGrip.fov / eff);
+              draw();
+              if (!everPanned) { everPanned = true; $('skyCamHint').classList.add('is-faded'); }
+            }
+          }
+          tile.classList.add('is-panning');
+          label.textContent = 'zooming…';
+          return;
+        }
+        if (zoomGrip && now - lastPinch > HAND_PAN_RELEASE_MS) zoomGrip = null;
+
+        if (open && palm) {
+          lastOpen = now;
+          if (!grip) {
+            grip = { x: palm.x, y: palm.y };      // take hold without moving
+          } else {
+            const nx = grip.x + (palm.x - grip.x) * HAND_PAN_SMOOTH;
+            const ny = grip.y + (palm.y - grip.y) * HAND_PAN_SMOOTH;
+            const dx = nx - grip.x, dy = ny - grip.y;
+            if (Math.abs(dx) > HAND_PAN_DEADZONE || Math.abs(dy) > HAND_PAN_DEADZONE) {
+              const perUnit = state.fov * HAND_PAN_GAIN;
+              state.targetFacing -= dx * perUnit;
+              state.targetPitch = clampPitch(state.targetPitch + dy * perUnit * 0.6);
+              grip = { x: nx, y: ny };
+              if (!everPanned) { everPanned = true; $('skyCamHint').classList.add('is-faded'); }
+            }
+          }
+        } else if (grip && now - lastOpen > HAND_PAN_RELEASE_MS) {
+          grip = null;
+        }
+        tile.classList.toggle('is-panning', !!grip);
+        label.textContent = grip ? 'moving the sky…'
+          : palm ? 'open hand to move, pinch to zoom' : 'show an open hand';
+      },
+    });
   }
 
   /* ------------------------------------------------------- reveal scene --- */
@@ -1528,6 +1753,10 @@
     // Stands in for the card-detection model until it's wired up: a tap here
     // is "the card was read", so it advances straight to the reveal.
     $('cardScene').addEventListener('click', () => setScene(4));
+    $('gestureTopics').addEventListener('click', (e) => {
+      const b = e.target.closest('.gesture-topic-card');
+      if (b) chooseTopic(b.dataset.topic);
+    });
 
     updateSceneVisibility();
 
@@ -1883,7 +2112,7 @@
                    startGateListening, stopGateListening,
                    SHAPE_PICK_CLIPS, shapeNumberFor,
                    get cameraStream() { return cameraStream; }, startCamera, stopCamera,
-                   autoListenForBirthdate };
+                   autoListenForBirthdate, chooseTopic, topicClipFor };
 
   document.addEventListener('DOMContentLoaded', boot);
 })();

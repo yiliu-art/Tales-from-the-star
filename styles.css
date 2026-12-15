@@ -240,33 +240,6 @@ input.bad { border-color: var(--bad); background: rgba(224, 115, 107, 0.14); }
   color: #fff;
 }
 
-/* --------------------------------------------------------- hand control --- */
-
-.gesture-panel {
-  position: absolute; z-index: 4;
-  right: 22px; bottom: 20px; width: 200px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  background: var(--glass);
-  border-radius: 10px;
-  backdrop-filter: blur(7px);
-  text-align: center;
-}
-.gesture-preview {
-  position: relative; width: 100%; height: 150px;
-  border-radius: 6px; overflow: hidden; background: #04060c;
-}
-.gesture-preview video, .gesture-preview canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  transform: scaleX(-1);
-}
-.gesture-status {
-  margin: 7px 0 0; font-size: 11.5px; color: var(--ink-2);
-}
-.gesture-hint {
-  margin: 4px 0 0; font-size: 10px; color: var(--ink-3); font-style: italic; line-height: 1.4;
-}
-
 .panel-head h1 { font-size: 17px; letter-spacing: -0.02em; padding-right: 34px; }
 .panel-head p { margin: 6px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.55; }
 
@@ -876,19 +849,28 @@ input.bad { border-color: var(--bad); background: rgba(224, 115, 107, 0.14); }
 
 /* ------------------------------------------------------- gesture topics --- */
 
-/* Scene 5: three directions to explore, each paired with the hand gesture
-   that picks it. Same take-over treatment as scenes 1-4 (backdrop keeps
-   playing underneath). Cards are plain bordered rectangles over it, matching
-   the supplied design rather than adding a fill of their own. */
+/* Scene 5: three directions to explore, each chosen by a held hand gesture or a
+   tap. Same take-over treatment as scenes 1-4 (backdrop keeps playing
+   underneath). Cards are plain bordered rectangles over it, matching the
+   supplied design rather than adding a fill of their own. Once a topic is
+   chosen its reading appears above, the cards shrink to a row of choices, and
+   only the chosen card stays lit. */
 .gesture-topics-scene {
   position: absolute; inset: 0; z-index: 2;
-  display: flex; align-items: center; justify-content: center;
-  gap: clamp(20px, 4vw, 56px);
-  padding: 0 5vw;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(18px, 3.5vh, 40px);
+  padding: calc(var(--scene-bar-h) + 10px) 5vw 24px;
 }
 .gesture-topics-scene[hidden] { display: none !important; }
 
+.gesture-topics {
+  display: flex; align-items: stretch; justify-content: center;
+  gap: clamp(20px, 4vw, 56px);
+}
+
 .gesture-topic-card {
+  /* A <button>, so it can be tapped and focused; reset to the card look. */
+  appearance: none; background: none; color: inherit; font: inherit; cursor: pointer;
   display: flex; flex-direction: column; align-items: center;
   width: min(24vw, 300px);
   aspect-ratio: 3 / 4.3;
@@ -900,7 +882,10 @@ input.bad { border-color: var(--bad); background: rgba(224, 115, 107, 0.14); }
      min(Xvw, Ypx) mirrors the card's own width: min(24vw, 300px) formula so
      the padding scales down together with the card, staying proportional. */
   padding: min(2.16vw, 27px) min(1.44vw, 18px) min(1.92vw, 24px);
+  transition: border-color 0.4s, background 0.4s, transform 0.4s, opacity 0.5s,
+              filter 0.5s, box-shadow 0.5s, width 0.5s;
 }
+.gesture-topic-card:focus-visible { outline: 2px solid var(--zodiac); outline-offset: 4px; }
 .gesture-topic-img {
   width: 100%;
   flex: 1 1 auto;
@@ -908,14 +893,121 @@ input.bad { border-color: var(--bad); background: rgba(224, 115, 107, 0.14); }
   object-fit: contain;
 }
 .gesture-topic-title {
-  margin: auto 0 0; padding-top: 8%;
+  display: block;
+  margin: auto 0 0; padding-top: 6%;
   font: 400 clamp(26px, 2.7vw, 42px) "Libre Bodoni", serif;
   color: #fdf8f0; text-align: center; line-height: 1.15;
 }
+.gesture-how {
+  margin-top: 4px;
+  font: 400 15px "EB Garamond", serif; font-style: italic;
+  color: rgba(253, 248, 240, 0.6);
+}
+
+/* Fills while a gesture is held, so the visitor can see the choice coming. */
+.gesture-meter {
+  width: 70%; height: 3px; margin-top: 8px; border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12); overflow: hidden;
+}
+.gesture-meter > span {
+  display: block; height: 100%; width: 0;
+  background: var(--zodiac); box-shadow: 0 0 8px rgba(227, 199, 127, 0.8);
+}
+
+.gesture-topic-card.is-seen { border-color: rgba(227, 199, 127, 0.75); }
+.gesture-topic-card.is-chosen {
+  border-color: var(--zodiac);
+  background: rgba(227, 199, 127, 0.08);
+  box-shadow: 0 0 0 1px rgba(227, 199, 127, 0.35), 0 0 40px rgba(227, 199, 127, 0.28);
+  transform: translateY(-6px);
+}
+.gesture-topic-card.is-chosen .gesture-meter > span { width: 100% !important; }
+/* Once a topic is chosen, the other two step right back so only the choice is
+   lit. Still visible and still choosable: another gesture switches topic. */
+.gesture-topics.has-choice .gesture-topic-card:not(.is-chosen) {
+  opacity: 0.3; filter: grayscale(1) brightness(0.7);
+}
+/* While a gesture is being held, the others dim a little, previewing the choice. */
+.gesture-topics:not(.has-choice):has(.is-seen) .gesture-topic-card:not(.is-seen) { opacity: 0.55; }
+
+/* With a reading showing, the cards shrink to a row of choices beneath it. */
+.gesture-topics-scene.has-reading .gesture-topic-card { width: min(12vw, 150px); }
+.gesture-topics-scene.has-reading .gesture-topic-title { font-size: clamp(16px, 1.5vw, 22px); }
+.gesture-topics-scene.has-reading .gesture-how { font-size: 12px; }
+
+.gesture-reading {
+  max-width: 720px; text-align: center;
+  animation: gesture-reading-in 0.9s ease-out both;
+}
+.gesture-reading[hidden] { display: none !important; }
+.gesture-reading-eyebrow {
+  margin: 0 0 10px;
+  font: 500 14px "EB Garamond", serif; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--zodiac);
+}
+.gesture-reading-title {
+  margin: 0 0 16px; font: 700 clamp(30px, 3.4vw, 48px) "Libre Bodoni", serif; color: #fff;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.65);
+}
+.gesture-reading-text {
+  margin: 0; font: 400 clamp(17px, 1.45vw, 21px)/1.55 "EB Garamond", serif;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
+}
+.gesture-again {
+  margin: -8px 0 0;
+  font: 500 13px "EB Garamond", serif; font-style: italic; letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.5);
+}
+.gesture-again[hidden] { display: none; }
+@keyframes gesture-reading-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* Camera tile for scenes 5 and 6, with the tracked hand drawn on top. Both
+   layers are mirrored together; the video is shown uncropped so the drawn hand
+   lines up with it. */
+.gesture-cam {
+  position: absolute; right: 26px; bottom: 26px; z-index: 4;
+  width: clamp(160px, 16vw, 260px);
+  border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(6, 9, 17, 0.6);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+.gesture-cam[hidden] { display: none !important; }
+.gesture-cam-frame { position: relative; transform: scaleX(-1); }
+.gesture-cam-video { display: block; width: 100%; height: auto; }
+.gesture-cam-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none;
+}
+.gesture-topics-scene[data-camera="blocked"] .gesture-cam-label::before,
+.gesture-topics-scene[data-camera="unsupported"] .gesture-cam-label::before,
+.sky-cam[data-camera="blocked"] .gesture-cam-label::before,
+.sky-cam[data-camera="unsupported"] .gesture-cam-label::before { display: none; }
+
+/* Scene 6: the same tile over the ordinary sky, lit gold while a hand holds it. */
+.sky-cam { z-index: 6; }
+.sky-cam.is-panning { border-color: rgba(227, 199, 127, 0.7);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(227, 199, 127, 0.3); }
+.sky-cam-hint {
+  position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 6;
+  margin: 0; padding: 8px 16px; border-radius: 999px;
+  background: rgba(6, 9, 17, 0.55); border: 1px solid rgba(255, 255, 255, 0.12);
+  font: 500 15px "EB Garamond", serif; font-style: italic; color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap; pointer-events: none;
+  transition: opacity 0.6s;
+}
+.sky-cam-hint[hidden] { display: none; }
+.sky-cam-hint.is-faded { opacity: 0; }
 
 @media (max-width: 780px) {
-  .gesture-topics-scene { flex-direction: column; gap: 18px; padding: 4vh 0; }
+  .gesture-topics { flex-direction: column; gap: 18px; }
   .gesture-topic-card { width: min(60vw, 280px); aspect-ratio: 3 / 2.6; }
+  .gesture-cam { right: 12px; bottom: 12px; width: 130px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gesture-topic-card { transition: none; }
+  .gesture-reading { animation: none; }
 }
 
 /* -------------------------------------------------------- object trainer --- */

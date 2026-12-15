@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 800 800">
+  <title>Shape 7: Crescent - one wide curved notch</title>
+  <!-- Tales from the Stars card shape 7. Canvas 8 x 8 cm (1 unit = 0.1 mm);
+       the shape stays inside 7.6 x 7.6 cm. Solid fill, no strokes: holes are real
+       cut-outs (evenodd), so it prints and cuts correctly and reads as a hole to a
+       camera whatever colour the card is. -->
+  <path d="M418.3 20.4 A380 380 0 1 0 767.5 496.6 A300 300 0 1 1 418.3 20.4 Z" fill="#000" fill-rule="evenodd"/>
+</svg>

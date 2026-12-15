@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Bodoni:ital,wght@0,400..700;1,400..700&family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 
@@ -124,23 +124,64 @@
       </div>
     </div>
 
-    <!-- Scene 5 only: three directions to explore further, each paired with
-         the hand gesture that picks it. Same take-over as scenes 1-4. Visual
-         only for now — no click/gesture wiring yet. -->
+    <!-- Scene 5 only: three directions to explore, each chosen with a hand
+         gesture held up to the camera (js/handGestures.js): a thumbs-up for love,
+         an OK sign for friendship, a peace sign for career. Holding one for about
+         a second chooses it; tapping a card does the same. The chosen topic's
+         reading for the visitor's sign then shows above the cards and plays its
+         recording. Same take-over as scenes 1-4. -->
     <div id="gestureTopicsScene" class="gesture-topics-scene" hidden aria-live="polite">
-      <div class="gesture-topic-card" data-topic="love">
-        <img class="gesture-topic-img" src="assets/explore/love2.png" alt="">
-        <p class="gesture-topic-title">Love</p>
+      <!-- Filled in by chooseTopic() from js/readings.js. -->
+      <div class="gesture-reading" id="gestureReading" hidden>
+        <p class="gesture-reading-eyebrow" id="gestureReadingEyebrow"></p>
+        <p class="gesture-reading-title" id="gestureReadingTitle"></p>
+        <p class="gesture-reading-text" id="gestureReadingText"></p>
       </div>
-      <div class="gesture-topic-card" data-topic="friendship">
-        <img class="gesture-topic-img" src="assets/explore/friendship.png" alt="">
-        <p class="gesture-topic-title">Friendship</p>
+
+      <div class="gesture-topics" id="gestureTopics">
+        <button class="gesture-topic-card" data-topic="love" type="button">
+          <img class="gesture-topic-img" src="assets/explore/love2.png" alt="">
+          <span class="gesture-meter" aria-hidden="true"><span></span></span>
+          <span class="gesture-topic-title">Love</span>
+          <span class="gesture-how">thumbs up</span>
+        </button>
+        <button class="gesture-topic-card" data-topic="friendship" type="button">
+          <img class="gesture-topic-img" src="assets/explore/friendship.png" alt="">
+          <span class="gesture-meter" aria-hidden="true"><span></span></span>
+          <span class="gesture-topic-title">Friendship</span>
+          <span class="gesture-how">OK sign</span>
+        </button>
+        <!-- "work" is the key the recordings and readings use for career. -->
+        <button class="gesture-topic-card" data-topic="work" type="button">
+          <img class="gesture-topic-img" src="assets/explore/career.png" alt="">
+          <span class="gesture-meter" aria-hidden="true"><span></span></span>
+          <span class="gesture-topic-title">Career</span>
+          <span class="gesture-how">peace sign</span>
+        </button>
       </div>
-      <div class="gesture-topic-card" data-topic="career">
-        <img class="gesture-topic-img" src="assets/explore/career.png" alt="">
-        <p class="gesture-topic-title">Career</p>
+      <p class="gesture-again" id="gestureAgain" hidden>make another gesture to explore more</p>
+
+      <!-- Camera preview with the tracked hand drawn over it, mirrored. -->
+      <div class="gesture-cam" id="gestureCam" hidden>
+        <div class="gesture-cam-frame">
+          <video id="gestureCamVideo" class="gesture-cam-video" autoplay muted playsinline></video>
+          <canvas id="gestureCamCanvas" class="gesture-cam-canvas"></canvas>
+        </div>
+        <p class="card-cam-label gesture-cam-label" id="gestureCamLabel">looking&hellip;</p>
       </div>
     </div>
+
+    <!-- Scene 6 only: the camera over the ordinary sky. An open hand moved in
+         front of it drags the view around, like dragging with a mouse; a
+         thumb-index pinch (other fingers folded) zooms. -->
+    <div class="gesture-cam sky-cam" id="skyCam" hidden>
+      <div class="gesture-cam-frame">
+        <video id="skyCamVideo" class="gesture-cam-video" autoplay muted playsinline></video>
+        <canvas id="skyCamCanvas" class="gesture-cam-canvas"></canvas>
+      </div>
+      <p class="card-cam-label gesture-cam-label" id="skyCamLabel">looking&hellip;</p>
+    </div>
+    <p class="sky-cam-hint" id="skyCamHint" hidden>raise an open hand and move it to look around &middot; pinch thumb and finger to zoom</p>
 
     <!-- where and when, top left -->
     <div class="hud hud-tl">
@@ -171,18 +212,6 @@
           Train Objects
         </button>
       </div>
-    </div>
-
-    <!-- Hand-control camera preview + status. Hidden and inert until scene 6
-         ("Creature") is entered; js/gestures.js owns everything inside it and
-         starts/stops it automatically based on the current scene. -->
-    <div id="gesturePanel" class="gesture-panel" hidden>
-      <div class="gesture-preview">
-        <video id="gestureVideo" autoplay playsinline muted></video>
-        <canvas id="gestureOverlay" width="200" height="150"></canvas>
-      </div>
-      <p class="gesture-status" id="gestureStatus">Loading hand tracker…</p>
-      <p class="gesture-hint">move hand to look around · pinch then open fast to zoom in (reverse to zoom out) · fold fingers to pause</p>
     </div>
 
     <!-- Scene switcher: an authoring control, not part of the experience. Its
@@ -380,18 +409,17 @@
 <!-- The ?v= on every local script below is a manual cache-buster: this
      project's dev server sends no caching headers, so browsers fall back to
      their own heuristic caching, which in practice has been aggressive enough
-     to keep serving a stale js/app.js or js/gestures.js even across a hard
+     to keep serving a stale js/app.js or js/handGestures.js even across a hard
      reload. Bump CACHE_BUST (find-and-replace the value below) after editing
      any local script, so its URL is one the browser has never cached. -->
-<script src="data/catalog.js?v=11"></script>
-<script src="js/astro.js?v=11"></script>
-<script src="js/sky.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="data/catalog.js?v=12"></script>
+<script src="js/astro.js?v=12"></script>
+<script src="js/sky.js?v=12"></script>
+<script src="js/readings.js?v=12"></script>
+<script src="js/handGestures.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 <!-- objectTrainer.js loads MediaPipe Tasks Vision itself via a dynamic import,
      since it's an ES module (vision_bundle.mjs) rather than a classic script. -->
-<script src="js/objectTrainer.js?v=11"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-<script src="js/gestures.js?v=11"></script>
+<script src="js/objectTrainer.js?v=12"></script>
 </body>
 </html>

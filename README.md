@@ -1,138 +1,188 @@
 # Tales from the Stars
 
-A live, naked-eye view of the night sky, built for an educational project that pairs
-each constellation with its mythology and history.
+An interactive star-chart installation. It opens on a real sky, then walks a visitor
+through seven scenes: the zodiac constellations, a question answered out loud, a
+birth date spoken into a microphone, a card held up to a camera, and the reveal of
+their sign with its characteristics drawn onto the constellation itself.
 
-You are standing outside, facing a compass direction. The horizon runs along the
-bottom, stars sit above it, and the Milky Way runs where it really runs. Drag to look
-around, pinch to zoom, and keep going past the horizon to find what has already set.
-Click any constellation and the view turns to face it and tells you its story.
-
-Default location is **Bergamo, Italy** (45.695° N, 9.670° E, Europe/Rome), but the
+Built for an educational project pairing each constellation with its mythology and
+history. Default location is Bergamo, Italy (45.695 N, 9.670 E, Europe/Rome), and the
 place can be changed to anywhere on Earth.
 
-**Live: <https://roshnidesigns.github.io/Tales-from-Stars/>**
+Repository: <https://github.com/yiliu-art/Tales-from-the-star>
 
-![the twelve of the zodiac and the five that never set](docs/screenshot.png)
+![the sky with the twelve of the zodiac](docs/screenshot.png)
 
-## Running it
+## The sequence
 
-It is live at <https://roshnidesigns.github.io/Tales-from-Stars/>, served straight
-from `main` by GitHub Pages — `.nojekyll` keeps Jekyll from touching the static
-files.
+Seven scenes, stepped through with the switcher along the top, or linked directly
+with `?scene=N`.
 
-It opens on a **dark sky**, not on whatever the clock happens to say. Arriving at
-three in the afternoon and being shown a washed-out blue sky is a poor introduction
-to the constellations, so if it is not currently dark the view jumps to the coming
-night — settling about ninety minutes after darkness falls, so the sky has risen
-clear of the horizon murk. If it *is* already dark, nothing beats the real sky, so
-live mode stays on and the clock keeps running. `Now` (or `N`) always returns to the
-real moment, and `?t=` in the URL overrides the whole thing.
+| | Scene | What happens |
+|---|---|---|
+| 0 | **Sky** | The live sky for the chosen place and moment, over deep-space footage |
+| 1 | **Zodiacs** | Each sign in turn with its story, then "Ready to know your zodiac?" and the microphone opens |
+| 2 | **Birthdate** | Asks for a birth date aloud and listens for it; typing is there as a fallback |
+| 3 | **Card** | Names the shape number for the detected sign and opens the camera; a trained shape held up to it triggers the reveal |
+| 4 | **Reveal** | The sign named large, with its three characteristics pinned to individual stars; moves on to scene 5 after five seconds |
+| 5 | **Gestures** | Three topics - love, friendship, career - each chosen by holding a hand gesture up to the camera; shows and plays that reading for the sign |
+| 6 | **Creature** | The sky again, steered by hand: an open hand drags it around, a pinch zooms |
 
-Two edge cases are handled rather than assumed away. Under a **midnight sun** there
-is no dark moment to jump to, so it shows the darkest the sky will get and the
-readout says plainly that it is still daylight. In **high summer at mid-latitudes**
-full darkness genuinely arrives after midnight, so the date may read as tomorrow —
-which is correct: that is tonight's sky.
+The creature itself - the figure taking the shape of its animal and moving - is not
+built yet; scene 6 currently shows the live sky with hand control.
 
-Locally there is no build step and nothing to install.
+## The sky
 
-```bash
-python3 -m http.server 8000
-```
+Scene 0 is a real chart, not a backdrop. You are standing outside facing a compass
+direction, with the horizon along the bottom.
 
-Then open <http://localhost:8000>. Opening `index.html` directly from disk works too —
-the star catalogue is loaded as a plain script (`data/catalog.js`) precisely so that
-`file://` works, where browsers block `fetch()` of local JSON.
+- **2,072 stars** to magnitude 5.2 from the HYG catalogue, covering all 88
+  constellations, so the told figures sit in a real sky rather than a void
+- **17 figures** drawn: the twelve of the zodiac in gold, and the five that never set
+  from this latitude (Ursa Major, Ursa Minor, Cassiopeia, Cepheus, Draco) in
+  grey-blue
+- Drag to look around, pinch or scroll to zoom, and keep dragging past the horizon to
+  find what has already set
+- Click any constellation for its mythology, how it was used, and its story
 
-The only network request is the CDN copy of
-[astronomy-engine](https://github.com/cosinekitty/astronomy), used for the Sun and
-Moon. If it is unavailable the page falls back to compact built-in series and stays
-fully usable — Sun altitude then agrees to within 0.005°, the Moon to about 1°, and
-the reported Moon phase is unchanged.
+It opens on a dark sky rather than the current hour, because arriving at three in the
+afternoon and being shown a washed-out blue sky is a poor introduction to the
+constellations. If it is already dark the real moment is used and the clock keeps
+running.
 
-## What you can do
+### The astronomy
 
-The sky fills the window; everything else is an overlay that gets out of the way.
-
-| | |
-|---|---|
-| **Look around** | Drag the sky, use `←` `→` `↑` `↓`, or the N/E/S/W buttons |
-| **Zoom** | Pinch, scroll, or `+` / `-` — 25° to 160° field of view |
-| **Look below the horizon** | Keep dragging down. Constellations that have already set stay drawn, dimmed under the ground, so you can go and find them |
-| **Scrub time** | *Time* at the top of the **Explore** panel — night, then year |
-| **Watch it move** | `Play` — up to a week a second, to see the seasonal handoff |
-| **Back to now** | `Now`, or press `N` — it opens on tonight's dark sky, not the current hour |
-| **Read a story** | Click a constellation or its name; double-click zooms in on it. `Esc` closes |
-| **Browse them all** | The **Explore** button, top right |
-| **Your sky** | City centre → dark countryside, which changes how many stars show |
-| **Star glyphs** | Decorative glyphs on the figure stars, on by default |
-| **Move location** | Anywhere on Earth, under *Where you are* |
-
-Nothing sits over the sky but the clock in one corner and the compass in the other.
-Every control — time, the constellation lists, what you can see, where you are — lives
-in the **Explore** panel, which takes the right third and leaves the sky watchable
-while you scrub. Hovering either slider names it and gives its value, and both keep an
-accessible name for screen readers.
-
-Because you can look anywhere on the sphere, the ground is drawn as a translucent
-veil rather than an opaque floor — it darkens what is beneath you the way the Earth
-would, without hiding it. Turn it off entirely under *What you can see*.
-
-The view can also be set from the URL, which is how it is tested:
-
-```
-?t=2026-09-10T22:30      wall clock in the active zone (append Z for UTC)
-?lat=45.695&lon=9.670    observer position
-?tz=Europe/Rome          IANA time zone
-?facing=180              compass direction to look towards
-?pitch=28                how far up (or down, negative) to look
-?fov=110                 field of view in degrees
-```
-
-## What it draws
-
-**The twelve of the zodiac**, in **gold** — Aries, Taurus, Gemini, Cancer, Leo,
-Virgo, Libra, Scorpius, Sagittarius, Capricornus, Aquarius, Pisces. Always listed in
-the order the Sun travels through them, whether or not they happen to be up, because
-the zodiac is the point of the project.
-
-**The five that never set** from this latitude, in **grey-blue** — Ursa Major, Ursa
-Minor, Cassiopeia, Cepheus, Draco. Above the horizon every night of the year.
-
-**And the rest of the sky.** Every star down to magnitude 5.2 is drawn, all 2,072 of
-them across all 88 constellations, so the 17 told constellations sit in a real sky
-rather than floating in a void. Hover any star for its name; only the 17 have
-stories behind them.
-
-## The astronomy
-
-Star positions are catalogued for epoch J2000 and drawn for the moment you are
-looking at:
-
-1. **Precession** from J2000 to the equinox of date (Lieske 1977 angles).
-2. **Local sidereal time** from the Julian date and your longitude.
-3. **Altitude and azimuth** from the hour angle `H = LST − RA`:
-   `sin(alt) = sin δ sin φ + cos δ cos φ cos H`.
-4. **Atmospheric refraction** (Bennett 1982), which lifts objects near the horizon
-   by about half a degree — exactly where "is it up yet?" gets decided.
+Star positions are catalogued for epoch J2000 and drawn for the moment being shown:
+precession to the equinox of date, local sidereal time from the Julian date and
+longitude, then altitude and azimuth from the hour angle, then atmospheric
+refraction.
 
 Cross-checked against astronomy-engine's independent implementation: above the
-horizon the altitudes agree to **0.002°** and the azimuths to **0.006°**. The
-precession routine matches its rotation matrix to within 12 arcseconds, the
-difference being nutation, which this project does not model — about 1/70th of a
-pixel on screen.
+horizon the altitudes agree to **0.002 degrees** and the azimuths to **0.006
+degrees**.
 
-Nothing in the interface is expressed in degrees. Positions are rendered as
-"high in the south-east" or "just clearing the horizon in the north-west", because
-that is how you would say it to someone standing next to you.
+Nothing in the interface is expressed in degrees. Positions read as "high in the
+south-east" or "below you", because that is how you would say it to someone standing
+next to you.
 
-### Projection
+## Voice and inputs
 
-Stereographic, centred on wherever you are looking: angular distance `θ` from the
-centre of view maps to a radius of `2·tan(θ/2)`. A plain perspective projection
-stretches the corners badly at a 110° field of view, whereas this keeps
-constellation shapes recognisable right out to the edge.
+**32 audio clips** carry the narration. Each scene has a list played strictly in
+order, and leaving a scene cuts its voice off rather than letting it talk over the
+next one.
+
+Each clip gets its own audio element, started only once it can play. Reusing one
+element caused two faults worth recording: assigning a new `src` to an element that
+is still playing aborts the previous load and fires an error for it asynchronously,
+so the new clip's handler received the old clip's failure and skipped it; and calling
+`play()` straight after setting `src` begins playback before enough data has arrived,
+which swallows the opening word.
+
+**The microphone opens by itself**, twice: on scene 1 once the question has been
+asked, and on scene 2 once the birth date has been requested. Speaking or tapping
+both work at the gate, and the affirmative matcher is deliberately loose ("yes",
+"yeah", "hell yeah", "sure", "go on") because a gate that accepts one exact word is a
+gate that strands people.
+
+**The camera opens on scenes 3, 5 and 6** and closes when the scene ends. A
+`getUserMedia` stream keeps the device claimed until its tracks are stopped, so
+leaving the scene stops them rather than trusting the page to close, and moving from
+one camera scene to another hands the device over rather than holding two streams.
+The stream is also exposed on `window.__sky.cameraStream`.
+
+Every one of these degrades rather than dead-ends, which for an unattended
+installation is the whole game:
+
+- a clip that never reports finishing cannot hide the gate: each has a watchdog on
+  its own duration, and one that fails to load is skipped
+- a blocked or absent microphone says so and leaves the buttons working
+- a blocked or absent camera says so and the scene still advances; on scene 5 the
+  topic cards can be tapped instead, and on scene 6 the sky can still be dragged
+- the seven signs with no recording yet stay silent rather than borrowing another
+  sign's voice
+
+## Recognising the shapes (scene 3)
+
+`js/objectTrainer.js` recognises the physical shape a visitor holds up. It runs
+MediaPipe's image embedder (MobileNetV3-Small) on each camera frame and compares the
+result with examples it has been shown, using a small k-nearest-neighbours lookup -
+the same idea as Google's Teachable Machine. Nothing is a fixed category: anything
+held up can be taught as a class and mapped to a constellation.
+
+The trainer is an operator panel. Add an object, map it to a sign, capture examples
+from the camera, and set the confidence threshold. When scene 3 is showing, it reads
+that scene's own camera, and a recognised shape mapped to one of the twelve signs
+jumps straight to that sign's reveal.
+
+**The training is not in the repository.** It is saved in the browser's local
+storage, and can be downloaded and loaded as a `.json` file. On a new machine or
+browser, the shapes have to be trained again (or a saved `.json` loaded) before
+anything is recognised.
+
+## Hand gestures (scenes 5 and 6)
+
+`js/handGestures.js` runs MediaPipe's hand landmarker on the camera: 21 points on one
+hand per frame. Gestures are classified from finger shapes rather than MediaPipe's
+ready-made recogniser, because that has no OK sign. It shares the MediaPipe library
+version `objectTrainer.js` loads, so the page fetches it once.
+
+**Scene 5 - choosing a topic.** The gestures match the card artwork:
+
+| Topic | Gesture |
+|---|---|
+| Love | thumbs up (a fist also counts) |
+| Friendship | OK sign: thumb and index touching, other three up |
+| Career | peace sign: index and middle up, ring and pinky down |
+
+A gesture must be held for about a second (a gold bar fills under the card), so a hand
+passing through a shape does not choose anything, and a gesture that has fired will
+not fire again until the hand changes. Once chosen, the other two cards dim, the
+reading for the visitor's sign appears above (from `js/readings.js`), and the
+recording plays where one exists. Another gesture switches topic; tapping a card does
+the same as a gesture.
+
+**Scene 6 - moving the sky.** An open hand grabs the sky and moving it drags the view,
+the same way dragging with a mouse does. A thumb-index pinch with the other three
+fingers folded zooms: spread apart to zoom in, together to zoom out. Only the change
+from where the hand took hold counts, so taking hold never jumps the view, and
+letting go leaves it where it is. Sensitivity is set by the `HAND_PAN_*` and
+`HAND_ZOOM_*` constants in `js/app.js`.
+
+This replaced an earlier scene 6 control by Sarah (`js/gestures.js`, tag
+`final-working-gestures`): hand offset from centre steered like a joystick, a loose
+fist paused, and a fast pinch flick zoomed. It is still in the history if wanted back.
+
+Verified with photos of real hands fed in as a fake webcam in headless Chrome (peace
+sign, fist, thumbs-up, open hand, a pointing hand as the pinch pose). The OK sign has
+not been tested on a real hand yet.
+
+## Topic readings
+
+`js/readings.js` holds a short written reading for every sign and topic (12 x 3). They
+were written for this project to match each sign's traits. Five signs also have
+recordings (`topic_<sign>_<topic>.mp3`); those texts were written separately, so the
+on-screen words are not a transcript of the recording. Paste a transcript over an
+entry where it should match word for word.
+
+## Card shapes
+
+`assets/cards/` has two sets of twelve shapes for the physical cards, numbered to
+match "Pick the shape N" (1 = Aries ... 12 = Pisces):
+
+- `shapes/` - geometric: circle, ring, triangle, square, star, plus, crescent,
+  figure eight, heart, arrow, triangle with a hole, square with a hole
+- `soft-shapes/` - soft and rounded: clover, squircle, scallop, peanut, arch, burst,
+  wavy ring, hourglass, sparkle, trefoil, cloud, button
+
+Each SVG is an 8 x 8 cm canvas with the shape at most 7.6 cm, solid fill, holes as real
+cut-outs. The `all-*-A3.svg` sheets put a set on one A3 page with cutting guides
+(print at 100%), plus a colour preview of the soft set. `tools/make_shapes.py` and
+`tools/make_soft_shapes.py` regenerate them.
+
+For low light, shapes need strong lightness contrast with what is behind them: a
+light, matte shape (white or bright yellow) against a dark room, not raw MDF or
+mid-tone colours. The pairs most likely to be confused in the soft set are squircle
+and scallop, and clover and sparkle.
 
 ## Data sources
 
@@ -140,20 +190,14 @@ All open data. Nothing is scraped, and nothing is fetched live in the browser.
 
 | What | Source | License |
 |---|---|---|
-| Star positions and magnitudes | [HYG Database v4.1](https://github.com/astronexus/HYG-Database) (`hygdata_v41.csv`) — merges Hipparcos, Yale Bright Star and Gliese | Public domain / CC0 |
-| Constellation line figures | [Stellarium](https://github.com/Stellarium/stellarium) `skycultures/modern_iau/index.json`, keyed by HIP number | GPL-2.0-or-later |
+| Star positions and magnitudes | [HYG Database v4.1](https://github.com/astronexus/HYG-Database), merging Hipparcos, Yale Bright Star and Gliese | Public domain / CC0 |
+| Constellation line figures | [Stellarium](https://github.com/Stellarium/stellarium) `modern_iau` sky culture, keyed by HIP number | GPL-2.0-or-later |
 | Sun and Moon | [astronomy-engine](https://github.com/cosinekitty/astronomy) | MIT |
-| Mythology and history text | Written for this project | See LICENSE |
+| Mythology and history text | Written for this project | MIT |
 
-`data/stars.json` holds 2,072 stars: every star brighter than magnitude 5.2 anywhere
-in the sky, plus every star used as a vertex in one of the 17 figures however faint.
-Spot-checked against published J2000 positions — the reference stars agree to under
-an arcsecond in declination and under two seconds in right ascension.
+### Rebuilding the star data
 
-### Rebuilding the data
-
-`data/*.json` and `data/catalog.js` are generated. To regenerate them, fetch the two
-upstream files and run the build script:
+`data/*.json` and `data/catalog.js` are generated. To regenerate:
 
 ```bash
 curl -L -o /tmp/hyg.csv https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv
@@ -163,196 +207,122 @@ python3 tools/build_data.py --hyg /tmp/hyg.csv --iau /tmp/iau.json \
         --myths tools/mythology.json --glyphs tools/star-glyphs.json --out data
 ```
 
-The 34 MB HYG catalogue is deliberately not committed — only the trimmed 17 kB
-extract is. To edit or extend the stories, edit `tools/mythology.json` and re-run the
-build; to add a constellation, add its abbreviation to `TARGETS` in
-`tools/build_data.py` and give it an entry in `tools/mythology.json`.
+The 34 MB HYG catalogue is deliberately not committed, only the trimmed extract. To
+edit the stories, edit `tools/mythology.json` and re-run.
 
-## A note on licensing
+## Artwork
 
-The code and the mythology text are MIT (see `LICENSE`). The constellation *line
-figures* in `data/constellations.json` derive from Stellarium's sky-culture data,
-which is **GPL-2.0-or-later** — so that file carries the stronger obligation, not
-MIT. The underlying IAU star groupings are standard astronomical fact rather than
-anyone's creative work, so if the GPL is inconvenient for redistribution the line
-lists can be rebuilt by hand from any IAU reference and the dependency drops away.
-Flagging it rather than quietly relabelling everything MIT.
+**Star glyphs** (`assets/glyphs/`) mark the figure stars of the twelve zodiac
+constellations. Seven designs, assigned by brightness rank: the brightest star of
+each figure gets `g4`, the large burst at outer radius 180 against the others' 100.
+All seven share a 400-unit canvas, so if 100 units is `r` pixels the canvas is always
+`4r` pixels square, which is how `g4` comes out 1.8 times the others with no special
+casing. The five circumpolar figures keep their lines and names but stay undecorated,
+so the zodiac is what stands out.
 
-## Star glyphs
+**Zodiac figures** (`assets/constellations/`) are the twelve signs as SVG and PNG,
+used in scenes 1, 3 and 4.
 
-The figure stars of the **twelve zodiac** constellations wear a decorative gold
-glyph. Everything else — the five circumpolar figures included — stays plain white
-dots. The five keep their lines, names and stories; only the decoration is reserved
-for the zodiac, so the twelve the project is actually about are the ones that stand
-out, and the northern sky does not compete with them.
+**The backdrop** (`assets/backdrop.mp4`) is 3 min 54 s at 1920x1080, played at half
+speed so the drift is calm enough to sit behind a star chart and the cycle runs
+nearly eight minutes. `BACKDROP_RATE` in `js/app.js` sets the rate.
 
-The system comes from `tools/star-glyphs.json`, supplied with the design. It defines:
-
-- **`glyphOrder`** — a glyph id per star by brightness rank, `g4` (outer radius 180
-  against everyone else's 100) going to the brightest star of each figure.
-- **`glyphOuterRadius`** — collision radii in the glyph's own unit space.
-- **the size curve** — `clamp(0.42 - (mag - 0.85) * 0.055, 0.16, 0.42)`.
-
-Two things worth knowing about how it is applied:
-
-**The ids are derived, not copied.** Sorting a figure's stars by magnitude and
-indexing `glyphOrder` by `rank % 7` reproduces all 110 of the file's assignments
-exactly, so the rule is applied to this project's own catalogue instead of matching
-the file star by star. That keeps the more precise HYG positions, extends the system
-to the constellations the file does not cover, and guarantees the intent — brightest
-star always gets the big glyph. Where the two star selections coincide the ids agree;
-where this project's IAU figures carry more vertices the ranks legitimately differ.
-
-**The spec file carries no artwork**, only ids and radii; the artwork arrived
-separately and lives in `assets/glyphs/` — see below.
-
-Size follows the zoom, but only part way, and the same rule governs the star dots so
-the picture scales as one rather than the decoration growing while the stars stay
-put. Anchoring to a true angular size swells everything into blobs the moment you
-zoom in; pinning to a fixed screen size leaves the sky crowded when pulled back,
-which is the wider and denser view. So size tracks the zoom with a damped exponent
-and hard limits at both ends.
-
-Stars and glyphs take different floors, because they had different problems. The
-glyphs were genuinely too big pulled back, so they may shrink to 0.8× below their
-default — the largest is about 21px across at the widest field, 27px at the default,
-40px closed in on one figure. The star dots never were, and the wide view is exactly
-where you want to take in the whole sky, so they are floored at their current size:
-they grow to 1.5× as you close in and never shrink. Turn glyphs off entirely under
-*What you can see*.
-
-### The artwork
-
-`assets/glyphs/` holds the real glyphs, supplied as part of the design:
-
-- `svg/g1.svg` … `g7.svg` — the source of truth. Square `viewBox="-200 -200 400 400"`,
-  artwork centred on (0,0), paths only, single colour via `currentColor`.
-- `png/g1.png` … — 512×512, transparent, white artwork, same centring.
-- `README.md` — the design's own notes on each glyph.
-
-The **PNGs are what actually get drawn**, for two reasons. An SVG loaded through an
-`<img>` is a separate document and cannot inherit `currentColor` from the page, so it
-could not be tinted; and `<img>` needs no `fetch`, so the artwork also works when
-`index.html` is opened straight from disk, where fetching local files is blocked.
-
-Tinting keeps the artwork's alpha and replaces its colour with a `source-in`
-composite into an offscreen canvas, cached per id and colour — so it happens seven
-times per palette rather than once per star per frame. The whole glyph layer costs
-about a millisecond a frame for fifty-odd glyphs.
-
-Sizing falls out of the shared canvas rather than needing per-glyph cases. All seven
-are drawn on the same 400-unit canvas, and a glyph's outer radius is its
-`glyphOuterRadius` in those units — so if 100 units is `r` pixels, the canvas is
-always `4r` pixels square, whichever glyph it is. That is exactly how `g4` comes out
-1.8× the others for free.
-
-If a glyph file is missing or fails to load, `drawGlyph()` falls back to shapes drawn
-in code, so the chart still works. To replace the artwork, drop in new files with the
-same names, keeping the centring and keeping the padding consistent across all seven
-(don't normalise each glyph to fill its own canvas, or they will all come out the
-same size on screen).
-
-## The backdrop
-
-Behind the live sky runs a loop of deep-space footage, `assets/backdrop.mp4`, blurred
-and semi-transparent. It fades out as the Sun rises so it never shows through a
-daylit sky, holds still if you have asked for reduced motion, and can be switched off
-under *What you can see*. There is no poster image: the first frame stands in while
-the loop loads.
-
-A whisper of blur (0.8px) takes the hard edge off the footage's own painted stars,
-which would otherwise read as a second star field competing with the real catalogue
-drawn on top. What actually keeps the live stars dominant is that they are brighter,
-carry a glow, and wear glyphs — so the backdrop can stay sharp and legibly itself.
-
-### Cutting the loop down
-
-The source footage is 1920×1080, forty minutes long, 909 MB — far past GitHub's
-100 MB per-file limit. But a cut of it is small without giving up anything, because
-`PresetPassthrough` copies the streams instead of re-encoding them: the loop is
-bit-identical to the source at full 1920×1080. macOS can do this with nothing
-installed:
+At 90 MB the backdrop sits close to GitHub's hard 100 MB per-file limit, and every
+version committed stays in history. To trim it without touching quality, macOS can
+copy the streams rather than re-encode:
 
 ```bash
-avconvert --source videoplayback.mp4 --output assets/backdrop.mp4 \
+avconvert --source source.mp4 --output assets/backdrop.mp4 \
           --preset PresetPassthrough --start 522 --duration 72 --replace
 ```
 
-The shipped loop is **3 min 54 s at 1920x1080, 90 MB**, and it plays at **half
-speed** — set by `BACKDROP_RATE` in `js/app.js`. Slowing it costs nothing, makes the
-drift calm enough to sit behind a star chart without pulling the eye, and doubles how
-long the loop takes to come round, so the cycle is nearly eight minutes and never
-reads as a repeat. That rate is the cheapest lever by far — reach for it before
-cutting a longer clip.
+Bitrate varies a lot by passage, so where you cut changes the file size at identical
+quality.
 
-At 90 MB this sits close to GitHub's hard 100 MB per-file limit, and every version
-committed stays in history for good. If it ever needs to shrink, `PresetPassthrough`
-below trims it without touching quality.
-
-Two things worth knowing when choosing `--start`. Bitrate varies a lot by passage,
-so where you cut changes the file size at identical quality: 90 seconds costs 26 MB
-from one part of this footage and 47 MB from another. And the footage drifts between
-a warm pink nebula and a cool blue one, with the pink stretch running only about
-520–600s, so a longer cut can cross the transition and make the loop seam a visible
-colour jump. Reach for a re-encoding preset (`Preset1280x720` and friends) only if
-you actually want a smaller frame — they cost real quality, and can *raise* the
-bitrate well above the source's.
-
-Passthrough cuts land on keyframes, so the start may snap by a fraction of a second.
-With ffmpeg available, a crossfade between the loop's head and tail would hide the
-seam entirely.
-
-`.gitignore` excludes `assets/*.mp4` with an exception for `backdrop.mp4`, so the
-909 MB source can never be committed by accident while the loop still ships. Bear in
-mind that every version of the loop you commit stays in git history for good — if you
-plan to iterate on the footage a lot, better to keep it out of git and host it
-somewhere else, pointing the `<video>` at that URL.
-
-### The generated fallback plate
-
-`assets/nebula.jpg` is generated, not downloaded — `tools/make_nebula.html` draws it
-from seeded noise, so the repo carries no third-party artwork:
+## Running it
 
 ```bash
-chrome --headless --window-size=2560,1440 --virtual-time-budget=6000 \
-       --screenshot=nebula.png tools/make_nebula.html
-sips -Z 1600 nebula.png --out small.png
-sips -s format jpeg -s formatOptions 88 small.png --out assets/nebula.jpg
+python3 -m http.server 8000
 ```
 
-It contains no stars either, for the same reason as the blur. Downsampling to 1600px
-is what removes the gradient dithering.
+Then open <http://localhost:8000>. There is no build step and nothing to install.
+Opening `index.html` straight from disk works too: the star catalogue loads as a
+plain script, precisely so `file://` works where browsers block `fetch()` of local
+JSON. The microphone and camera need `localhost` or HTTPS.
 
-### Swapping the footage
+Network requests: the CDN copy of astronomy-engine for the Sun and Moon, and
+MediaPipe's vision library and its two models (image embedder, hand landmarker) for
+the camera scenes. Without astronomy-engine the page falls back to built-in series,
+with Sun altitude agreeing to within 0.005 degrees; without MediaPipe, shapes are not
+recognised and scenes 5 and 6 fall back to tapping and dragging.
 
-Replace `assets/backdrop.mp4`, or point the `<video>` in `index.html` somewhere else.
-`muted` and `playsinline` must stay or browsers will refuse to autoplay; if autoplay
-is refused anyway, playback starts on the first tap or keypress.
+The `?v=` on each local script in `index.html` is a cache-buster: bump it after
+editing a script, because the dev server sends no caching headers and browsers keep
+serving stale copies.
+
+### URL parameters
+
+```
+?scene=3                 open on a particular scene
+?t=2026-09-10T22:30      wall clock in the active zone (append Z for UTC)
+?lat=45.695&lon=9.670    observer position
+?tz=Europe/Rome          IANA time zone
+?facing=180              compass direction to look towards
+?pitch=28                how far up, or down if negative
+?fov=110                 field of view in degrees
+```
 
 ## Layout
 
 ```
-index.html               markup and the control panel
-styles.css               dark star-chart styling
-js/astro.js              time, precession, alt/az, refraction, Sun and Moon
-js/sky.js                stereographic projection and all canvas drawing
-js/app.js                state, interaction, and the plain-language layer
-data/stars.json          trimmed HYG extract (217 stars)
-data/constellations.json line figures plus the mythology content
-data/catalog.js          generated: both payloads as globals, so file:// works
-assets/backdrop.mp4      the backdrop loop
-assets/nebula.jpg        generated poster / fallback plate
-assets/glyphs/           star glyph artwork: svg source, png for rendering
-tools/build_data.py      the build script
-tools/mythology.json     the story content, edit this
-tools/star-glyphs.json   the glyph spec: ids, radii, size curve
-tools/make_nebula.html   draws the backdrop plate
+index.html                 markup for the sky and all seven scenes
+styles.css                 dark star-chart styling
+js/astro.js                time, precession, alt/az, refraction, Sun and Moon
+js/sky.js                  stereographic projection and all canvas drawing
+js/app.js                  state, scenes, narration, microphone, camera, hand control
+js/objectTrainer.js        shape recognition (MobileNetV3 embedder + nearest match)
+js/handGestures.js         hand tracking and gesture classification, scenes 5 and 6
+js/readings.js             the written topic readings, per sign
+data/stars.json            2,072 stars, trimmed from HYG
+data/constellations.json   line figures plus the mythology content
+data/catalog.js            generated: both payloads as globals, so file:// works
+assets/backdrop.mp4        the deep-space loop
+assets/sounds/             32 narration clips
+assets/glyphs/             star glyph artwork, svg source and png for rendering
+assets/constellations/     the twelve zodiac figures
+assets/explore/            topic artwork for scene 5
+assets/cards/              the card shapes, two sets of twelve, plus A3 sheets
+tools/build_data.py        the star-data build script
+tools/mythology.json       the story content, edit this
+tools/star-glyphs.json     glyph ids, radii and size curve
+tools/make_shapes.py       generates the geometric card shapes
+tools/make_soft_shapes.py  generates the soft card shapes and A3 sheets
 ```
+
+## A note on licensing
+
+Code and mythology text are MIT (see `LICENSE`). The constellation *line figures* in
+`data/constellations.json` derive from Stellarium's sky-culture data, which is
+GPL-2.0-or-later, so that file carries the stronger obligation. The underlying IAU
+star groupings are astronomical fact rather than anyone's creative work, so the line
+lists can be rebuilt by hand from any IAU reference if the GPL is inconvenient.
+
+The backdrop footage and the recorded narration are supplied assets, not covered by
+the above.
+
+## Not built yet
+
+- Scene 6's creature: the figure taking its animal shape and moving
+- `seq_03b_birthdate_retry`, for a birth date that is not understood, is recorded but
+  not wired in
+- Reveal, shape-pick and topic audio exist for five signs (Aries, Taurus, Gemini,
+  Cancer, Libra); the other seven are silent, and show their written reading only
+- Trained shape data: the recogniser must be trained on the real cards, in the
+  installation's lighting
 
 ## Accessibility
 
-Every constellation is reachable by keyboard from the *Constellations* panel, and
-each row carries a text description of where it currently is — "high in the
-south-east", "below you" — so the sky has a spoken equivalent rather than being
-canvas-only. `prefers-reduced-motion` turns off twinkling, the backdrop drift, and
-the animated turn-to-face.
+Every constellation is reachable by keyboard from the Explore panel, and each row
+carries a text description of where it currently is, so the sky has a spoken
+equivalent rather than being canvas-only. `prefers-reduced-motion` turns off
+twinkling, the backdrop drift and the animated turn-to-face.
