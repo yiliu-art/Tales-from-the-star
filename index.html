@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Bodoni:ital,wght@0,400..700;1,400..700&family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 
@@ -28,6 +28,9 @@
              autoplay loop muted playsinline preload="auto"></video>
     </div>
 
+    <!-- Soft dark vignette at the four edges: over the sky and the scenes,
+         under the corner readouts, camera views and start screen. -->
+    <div class="vignette" aria-hidden="true"></div>
     <canvas id="sky" aria-label="View of the night sky. Use the constellation lists beside the sky for a text description of what is up."></canvas>
     <div id="tooltip" class="tooltip" hidden></div>
 
@@ -422,14 +425,14 @@
      to keep serving a stale js/app.js or js/handGestures.js even across a hard
      reload. Bump CACHE_BUST (find-and-replace the value below) after editing
      any local script, so its URL is one the browser has never cached. -->
-<script src="data/catalog.js?v=14"></script>
-<script src="js/astro.js?v=14"></script>
-<script src="js/sky.js?v=14"></script>
-<script src="js/readings.js?v=14"></script>
-<script src="js/handGestures.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="data/catalog.js?v=15"></script>
+<script src="js/astro.js?v=15"></script>
+<script src="js/sky.js?v=15"></script>
+<script src="js/readings.js?v=15"></script>
+<script src="js/handGestures.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 <!-- objectTrainer.js loads MediaPipe Tasks Vision itself via a dynamic import,
      since it's an ES module (vision_bundle.mjs) rather than a classic script. -->
-<script src="js/objectTrainer.js?v=14"></script>
+<script src="js/objectTrainer.js?v=15"></script>
 </body>
 </html>
