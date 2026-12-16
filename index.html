@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Bodoni:ital,wght@0,400..700;1,400..700&family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap">
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 
@@ -142,6 +142,9 @@
          reading for the visitor's sign then shows above the cards and plays its
          recording. Same take-over as scenes 1-4. -->
     <div id="gestureTopicsScene" class="gesture-topics-scene" hidden aria-live="polite">
+      <!-- Invitation above the cards; the reading takes its place once a topic is chosen. -->
+      <p class="gesture-header" id="gestureHeader">Make a gesture to explore more</p>
+
       <!-- Filled in by chooseTopic() from js/readings.js. -->
       <div class="gesture-reading" id="gestureReading" hidden>
         <p class="gesture-reading-eyebrow" id="gestureReadingEyebrow"></p>
@@ -154,20 +157,17 @@
           <img class="gesture-topic-img" src="assets/explore/love2.png" alt="">
           <span class="gesture-meter" aria-hidden="true"><span></span></span>
           <span class="gesture-topic-title">Love</span>
-          <span class="gesture-how">thumbs up</span>
         </button>
         <button class="gesture-topic-card" data-topic="friendship" type="button">
           <img class="gesture-topic-img" src="assets/explore/friendship.png" alt="">
           <span class="gesture-meter" aria-hidden="true"><span></span></span>
           <span class="gesture-topic-title">Friendship</span>
-          <span class="gesture-how">OK sign</span>
         </button>
         <!-- "work" is the key the recordings and readings use for career. -->
         <button class="gesture-topic-card" data-topic="work" type="button">
           <img class="gesture-topic-img" src="assets/explore/career.png" alt="">
           <span class="gesture-meter" aria-hidden="true"><span></span></span>
           <span class="gesture-topic-title">Career</span>
-          <span class="gesture-how">peace sign</span>
         </button>
       </div>
       <p class="gesture-again" id="gestureAgain" hidden>make another gesture to explore more</p>
@@ -433,15 +433,15 @@
      to keep serving a stale js/app.js or js/handGestures.js even across a hard
      reload. Bump CACHE_BUST (find-and-replace the value below) after editing
      any local script, so its URL is one the browser has never cached. -->
-<script src="data/catalog.js?v=18"></script>
-<script src="js/astro.js?v=18"></script>
-<script src="js/sky.js?v=18"></script>
-<script src="js/readings.js?v=18"></script>
-  <script src="js/dateParse.js?v=18"></script>
-  <script src="js/handGestures.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
+<script src="data/catalog.js?v=19"></script>
+<script src="js/astro.js?v=19"></script>
+<script src="js/sky.js?v=19"></script>
+<script src="js/readings.js?v=19"></script>
+  <script src="js/dateParse.js?v=19"></script>
+  <script src="js/handGestures.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
 <!-- objectTrainer.js loads MediaPipe Tasks Vision itself via a dynamic import,
      since it's an ES module (vision_bundle.mjs) rather than a classic script. -->
-<script src="js/objectTrainer.js?v=18"></script>
+<script src="js/objectTrainer.js?v=19"></script>
 </body>
 </html>

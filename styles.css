@@ -1001,11 +1001,12 @@ body.ui-hidden #trainer {
   font: 400 clamp(26px, 2.7vw, 42px) "Libre Bodoni", serif;
   color: #fdf8f0; text-align: center; line-height: 1.15;
 }
-.gesture-how {
-  margin-top: 4px;
-  font: 400 15px "EB Garamond", serif; font-style: italic;
-  color: rgba(253, 248, 240, 0.6);
+.gesture-header {
+  margin: 0; text-align: center;
+  font: 700 clamp(28px, 3vw, 44px) "Libre Bodoni", serif; color: #fff;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.65);
 }
+.gesture-topics-scene.has-reading .gesture-header { display: none; }
 
 /* Fills while a gesture is held, so the visitor can see the choice coming. */
 .gesture-meter {
@@ -1036,7 +1037,6 @@ body.ui-hidden #trainer {
 /* With a reading showing, the cards shrink to a row of choices beneath it. */
 .gesture-topics-scene.has-reading .gesture-topic-card { width: min(12vw, 150px); }
 .gesture-topics-scene.has-reading .gesture-topic-title { font-size: clamp(16px, 1.5vw, 22px); }
-.gesture-topics-scene.has-reading .gesture-how { font-size: 12px; }
 
 .gesture-reading {
   max-width: 720px; text-align: center;
