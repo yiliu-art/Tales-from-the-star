@@ -408,6 +408,7 @@
     // repeat. Restarting is still correct when it's a genuinely different sign.
     if (state.scene === 4 && state.detectedZodiac === abbrev) return;
     state.detectedZodiac = abbrev;
+    preloadForSign(abbrev);
     if (state.scene === 4) { renderRevealScene(); startSceneNarration(); scheduleRevealAdvance(); draw(); }
     else setScene(4);
   }
@@ -418,13 +419,31 @@
   // while already there — see revealZodiac above) and cancelled the moment
   // scene 4 stops being current, so leaving early or swapping signs again
   // doesn't fire a stale timer against whatever's on screen by then.
+  //
+  // The move waits for the sign's reveal to finish being spoken (the clips run
+  // 7-10 s; a fixed 5 s used to cut them off mid-sentence), then holds a beat.
+  // Never sooner than REVEAL_ADVANCE_MS, so a silent sign still gets its moment,
+  // and never later than REVEAL_MAX_MS, in case the audio stalls.
   const REVEAL_ADVANCE_MS = 5000;
+  const REVEAL_AFTER_VOICE_MS = 1500;
+  const REVEAL_MAX_MS = 20000;
   let revealAdvanceTimer = null;
+  let revealStartedAt = 0;
   function scheduleRevealAdvance() {
+    clearTimeout(revealAdvanceTimer);
+    revealStartedAt = performance.now();
+    revealAdvanceTimer = setTimeout(() => {
+      if (state.scene === 4) setScene(5);
+    }, REVEAL_MAX_MS);
+  }
+  /** Called when the reveal narration has ended (or there was none to play). */
+  function revealVoiceDone() {
+    if (state.scene !== 4) return;
+    const elapsed = performance.now() - revealStartedAt;
     clearTimeout(revealAdvanceTimer);
     revealAdvanceTimer = setTimeout(() => {
       if (state.scene === 4) setScene(5);
-    }, REVEAL_ADVANCE_MS);
+    }, Math.max(REVEAL_AFTER_VOICE_MS, REVEAL_ADVANCE_MS - elapsed));
   }
   function cancelRevealAdvance() {
     clearTimeout(revealAdvanceTimer);
@@ -464,7 +483,11 @@
   const NARRATION_READY_GRACE_MS = 2500;
   // Beat of silence after arriving on a scene before its voice starts, so the
   // visual has a moment to land first rather than talking over its own entrance.
-  const NARRATION_START_DELAY_MS = 2000;
+  // A full second reads as a deliberate pause; two felt like the voice was late.
+  const NARRATION_START_DELAY_MS = 1000;
+  // A reply to something the visitor just did (a gesture choosing a topic)
+  // starts almost at once, so it feels like an answer.
+  const NARRATION_REPLY_DELAY_MS = 250;
 
   function stopNarration() {
     narrationToken++;
@@ -553,20 +576,22 @@
    * (the gate on scene 1, the mic on scene 2) has to happen either way or the
    * visitor is stranded in front of a scene that will not move.
    */
-  function playNarration(clips, onDone) {
+  function playNarration(clips, onDone, startDelay = NARRATION_START_DELAY_MS) {
     stopNarration();
-    const finish = () => { if (typeof onDone === 'function') onDone(); };
+    // `why` is 'blocked' when the browser refused to play, so a scene can tell
+    // "nothing was heard yet" apart from "it has been said".
+    const finish = (why = 'done') => { if (typeof onDone === 'function') onDone(why); };
     if (!state.narration || !clips || !clips.length) { finish(); return; }
 
     const token = narrationToken;
     (async () => {
-      await new Promise((resolve) => setTimeout(resolve, NARRATION_START_DELAY_MS));
+      await new Promise((resolve) => setTimeout(resolve, startDelay));
       if (token !== narrationToken) return;      // left again during the pause
       for (const clip of clips) {
         if (token !== narrationToken) return;    // scene changed under us
         const why = await playClip(clip, token);
         if (token !== narrationToken) return;
-        if (why === 'blocked') { armNarrationOnGesture(clips); break; }
+        if (why === 'blocked') { armNarrationOnGesture(clips); if (token === narrationToken) finish('blocked'); return; }
       }
       if (token === narrationToken) finish();
     })();
@@ -584,10 +609,32 @@
       const current = narrationClipsFor(state.scene);
       // Compare by contents: narrationClipsFor() returns a fresh array each call,
       // so a reference check here never matched and the retry never happened.
-      if (state.narration && current.join('|') === clips.join('|')) playNarration(clips);
+      // Through startSceneNarration, so what waits on the voice (the scene 4
+      // move to scene 5) hears when the retried clips actually finish.
+      if (state.narration && current.join('|') === clips.join('|')) startSceneNarration();
     };
     window.addEventListener('pointerdown', go, { once: true });
     window.addEventListener('keydown', go, { once: true });
+  }
+
+  /*
+   * Fetch clips ahead of time so each starts the moment it is asked for, rather
+   * than after a network round trip (noticeable on the hosted site, and between
+   * two clips of the same scene). The browser keeps them in its HTTP cache; the
+   * <audio> element then finds them there.
+   */
+  const preloadedClips = new Set();
+  function preloadClips(clips) {
+    for (const clip of clips) {
+      if (!clip || preloadedClips.has(clip)) continue;
+      preloadedClips.add(clip);
+      fetch(SOUND_DIR + encodeURI(clip)).catch(() => preloadedClips.delete(clip));
+    }
+  }
+  /** Everything a visitor with this sign may hear next. */
+  function preloadForSign(abbrev) {
+    preloadClips([SHAPE_PICK_CLIPS[abbrev], REVEAL_CLIPS[abbrev],
+      ...['love', 'work', 'friendship'].map((t) => topicClipFor(abbrev, t))]);
   }
 
   /** The clips a scene should speak, resolving scene 4 against the detected sign. */
@@ -607,10 +654,14 @@
     const clips = narrationClipsFor(state.scene);
     lastNarrationClips = clips;
     const scene = state.scene;
-    playNarration(clips, () => {
+    playNarration(clips, (why) => {
       if (state.scene !== scene) return;         // they moved on while it spoke
+      // Blocked before the first tap: scene 4 waits for the retry to be heard
+      // rather than moving on as if the reveal had been said.
+      if (why === 'blocked' && scene === 4) return;
       if (scene === 1) revealZodiacGate();
       if (scene === 2) autoListenForBirthdate();
+      if (scene === 4) revealVoiceDone();
     });
   }
 
@@ -657,20 +708,28 @@
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { setGateHint('', false); return; }   // no voice here; buttons only
 
+    // A replayed question shows the gate again: close any session still open
+    // so only one recogniser listens at a time.
     const session = ++gateListenSession;
+    if (gateRecognizer) { try { gateRecognizer.abort(); } catch { /* done */ } gateRecognizer = null; }
     let answered = false;
 
     const listenOnce = () => {
       gateRecognizer = new SR();
       gateRecognizer.lang = 'en-US';
       gateRecognizer.continuous = true;
-      gateRecognizer.interimResults = false;
+      // Interim results arrive while the word is still being said, so a "yes"
+      // moves on at once instead of after the browser decides the sentence has
+      // ended (one to two seconds of silence later).
+      gateRecognizer.interimResults = true;
       gateRecognizer.maxAlternatives = 3;
 
       gateRecognizer.onresult = (e) => {
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const alts = [...e.results[i]].map((r) => r.transcript);
+          if (!answered && alts[0] && alts[0].trim()) $('zodiacGateHint').textContent = `“${alts[0].trim()}”`;
           if (alts.some(isAffirmative)) {
+            if (answered) return;
             answered = true;
             setGateHint(`Heard “${alts[0].trim()}”`, false);
             try { gateRecognizer.stop(); } catch { /* already stopping */ }
@@ -801,8 +860,6 @@
   // Two constellations standing in as ambient decoration while "analysing"
   // holds — any pair works, since nothing about them is meant to be read yet.
   const BD_GLYPHS = ['Gem', 'Sco'];
-  const BD_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june',
-                      'july', 'august', 'september', 'october', 'november', 'december'];
   // The detection hold is deliberately slow — never under 5s — so it reads as
   // work being done, not an instant lookup.
   const BD_DETECT_MIN_MS = 5000, BD_DETECT_MAX_MS = 7000;
@@ -821,20 +878,9 @@
     }
   }
 
-  // Speech gives back numerals for spoken numbers ("march 5th 1998"), so a
-  // month name plus a 1-2 digit day plus an optional 4-digit year covers the
-  // ordinary ways someone says a birthday.
-  function parseSpokenDate(text) {
-    const t = text.toLowerCase();
-    const monthIdx = BD_MONTHS.findIndex((m) => t.includes(m));
-    if (monthIdx === -1) return null;
-    const dayMatch = t.match(/\b([12]?\d|3[01])(st|nd|rd|th)?\b/);
-    if (!dayMatch) return null;
-    const day = Number(dayMatch[1]);
-    if (day < 1 || day > 31) return null;
-    const yearMatch = t.match(/\b(1[89]\d{2}|20\d{2})\b/);
-    return { month: monthIdx + 1, day, year: yearMatch ? Number(yearMatch[0]) : null };
-  }
+  // Spoken and typed dates go through the same parser (js/dateParse.js), which
+  // reads "march 5th 1998", "the fifth of march", "5/3/98", "1998-03-05" and more.
+  const parseSpokenDate = (text) => window.DateParse.parseBirthDate(text);
 
   function bdSetHeard(text) { $('bdHeard').textContent = text; }
   function bdSetMicState(mode) { // 'idle' | 'listening'
@@ -859,6 +905,9 @@
   }
 
   let bdRecognizer = null;
+  // How long to wait for a year after hearing a month and day.
+  const BD_SETTLE_MS = 900;
+  let settleTimer = null;
   // Browsers end a recognition session on their own well before someone has
   // finished speaking a date — after one pause, or a fixed silence timeout
   // even with `continuous`. bdListenSession lets a stale session's onend
@@ -870,27 +919,46 @@
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { bdSetHeard("This browser can't listen — type it instead."); return; }
     const session = ++bdListenSession;
+    if (bdRecognizer) { try { bdRecognizer.abort(); } catch { /* done */ } bdRecognizer = null; }
     let found = false;
 
     const listenOnce = () => {
       bdRecognizer = new SR();
       bdRecognizer.lang = 'en-US';
       bdRecognizer.continuous = true; // keep listening across pauses within one utterance
-      bdRecognizer.interimResults = false;
+      // Interim results show the words as they are spoken and let a complete
+      // date ("march 5th 1998") be taken the moment it is heard.
+      bdRecognizer.interimResults = true;
       bdRecognizer.maxAlternatives = 3;
 
+      const accept = (parsed, heard) => {
+        if (found) return;
+        found = true;
+        clearTimeout(settleTimer);
+        bdSetHeard(`Heard: “${heard}”`);
+        try { bdRecognizer.stop(); } catch { /* already stopping */ }
+        handleBirthdateFound(parsed);
+      };
+
       bdRecognizer.onresult = (e) => {
+        if (found) return;
         for (let i = e.resultIndex; i < e.results.length; i++) {
-          const alts = [...e.results[i]].map((r) => r.transcript);
+          const result = e.results[i];
+          const alts = [...result].map((r) => r.transcript);
+          const heard = (alts[0] || '').trim();
           const parsed = alts.map(parseSpokenDate).find(Boolean);
+          if (parsed && (parsed.year || result.isFinal)) { accept(parsed, heard); return; }
+          clearTimeout(settleTimer);
           if (parsed) {
-            found = true;
-            bdSetHeard(`Heard: “${alts[0]}”`);
-            bdRecognizer.stop();
-            handleBirthdateFound(parsed);
-            return;
+            // Month and day but no year yet: they may still be saying it. Take it
+            // after a short pause unless a year arrives first.
+            bdSetHeard(`Heard: “${heard}”…`);
+            settleTimer = setTimeout(() => accept(parsed, heard), BD_SETTLE_MS);
+          } else if (heard) {
+            bdSetHeard(result.isFinal
+              ? `Heard “${heard}” — still listening for a date…`
+              : `“${heard}”`);
           }
-          bdSetHeard(`Heard "${alts[0]}" — still listening for a date…`);
         }
       };
       bdRecognizer.onerror = (e) => {
@@ -917,6 +985,7 @@
   function handleBirthdateFound({ month, day, year }) {
     state.birthDate = { month, day, year };
     state.detectedZodiac = zodiacFromMonthDay(month, day);
+    preloadForSign(state.detectedZodiac);
     setBirthdateStep('analyzing');
     const delay = BD_DETECT_MIN_MS + Math.random() * (BD_DETECT_MAX_MS - BD_DETECT_MIN_MS);
     clearTimeout(bdAdvanceTimer);
@@ -929,9 +998,11 @@
   function startBirthdateScene() {
     clearTimeout(bdAdvanceTimer);
     bdListenSession++; // invalidate any in-flight recognition session's auto-restart
+    clearTimeout(settleTimer);
     if (bdRecognizer) { bdRecognizer.abort(); bdRecognizer = null; }
     $('birthdateForm').hidden = true;
     $('birthdateInput').value = '';
+    $('birthdateForm').classList.remove('is-understood');
     $('bdMicBtn').hidden = false;
     $('bdTypeInstead').hidden = false;
     bdSetMicState('idle');
@@ -956,6 +1027,7 @@
   };
   function stopBirthdateScene() {
     clearTimeout(bdAdvanceTimer);
+    clearTimeout(settleTimer);
     bdListenSession++;
     if (bdRecognizer) { bdRecognizer.abort(); bdRecognizer = null; }
   }
@@ -988,6 +1060,31 @@
   function setCameraState(target, state_, label) {
     $(target.scene).dataset.camera = state_;
     if (label !== undefined) $(target.label).textContent = label;
+    // Scene 3 shows no preview: its words go under the progress ring instead.
+    if (target === CAMERA_TARGETS[3] && label !== undefined) {
+      $('cardRingLabel').textContent = state_ === 'blocked' || state_ === 'unsupported'
+        ? `${label} - tap to continue` : 'hold your shape up to the camera';
+    }
+  }
+
+  /*
+   * Scene 3's progress ring. js/objectTrainer.js calls this while a recognised
+   * shape is being held up: p runs 0 to 1 over the hold, back to 0 if the shape
+   * is lost, and 1 means captured (the reveal follows).
+   */
+  function setCardProgress(p) {
+    const ring = $('cardRing');
+    if (!ring) return;
+    const v = Math.max(0, Math.min(1, p || 0));
+    ring.style.setProperty('--p', v.toFixed(3));
+    ring.classList.toggle('is-idle', v === 0);
+    ring.classList.toggle('is-done', v >= 1);
+    if (state.scene === 3) {
+      const label = $('cardRingLabel');
+      if (state.scene === 3 && $('cardScene').dataset.camera === 'live') {
+        label.textContent = v >= 1 ? 'got it' : v > 0 ? 'hold still…' : 'hold your shape up to the camera';
+      }
+    }
   }
 
   async function startCamera(sceneNo = 3) {
@@ -1059,6 +1156,7 @@
   // glow (see .card-star / .card-lines in styles.css) — an <img> renders the
   // file opaquely and can't be reached from CSS or JS.
   async function renderCardScene() {
+    setCardProgress(0);
     const abbrev = state.detectedZodiac || ZODIAC_ORDER[0];
     // Set before the early return below, so the number is right even when the art
     // is already the sign being shown.
@@ -1143,7 +1241,7 @@
     const clip = topicClipFor(abbrev, topic);
     showReading(abbrev, signName, topic);
     // Cuts off the introduction (or a previous topic) so they never overlap.
-    playNarration(clip ? [clip] : []);
+    playNarration(clip ? [clip] : [], null, NARRATION_REPLY_DELAY_MS);
   }
 
   // The written reading for the chosen topic, from js/readings.js. Re-inserted on
@@ -1319,35 +1417,120 @@
     }
   }
 
-  // Spreads the three traits across three of the constellation's own stars —
-  // first, middle and last in the file's drawing order, which in practice
-  // gives a scattered, not-clustered, set of anchor points — rather than
-  // hard-coding a pixel position per sign.
+  /*
+   * Sets the three traits around the outside of the constellation, each beside
+   * one of its stars, without touching a connecting line, a star, or each other.
+   *
+   * Star centres come from each <use> transform and the lines from the dashed
+   * <path>s, all in the SVG's own units. For every star, eight directions are
+   * tried (right, upper right, up, ...); each candidate label box is scored:
+   * crossing a line or a star is ruled out in practice, pointing away from the
+   * figure's centre and sitting further out is preferred, and stars far from
+   * the ones already used are preferred, so the three spread around the shape.
+   */
   function placeRevealTraits(svg, traits) {
     const container = $('revealTraits');
     container.innerHTML = '';
     if (!svg || !traits.length) return;
+    // Needs the rendered size to turn text width into SVG units; wait a frame
+    // if the scene has not been laid out yet.
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) { requestAnimationFrame(() => placeRevealTraits(svg, traits)); return; }
+
     const vb = svg.viewBox.baseVal;
-    const uses = [...svg.children].filter((el) => el.tagName === 'use');
-    if (!uses.length) return;
-    const picks = uses.length === 1 ? [0, 0, 0]
-      : [0, Math.floor((uses.length - 1) / 2), uses.length - 1];
-    picks.forEach((idx, i) => {
-      const label = traits[i];
-      const m = /translate\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)/.exec(
-        uses[idx].getAttribute('transform') || '');
-      if (!label || !m) return;
-      const px = ((Number(m[1]) - vb.x) / vb.width) * 100;
-      const py = ((Number(m[2]) - vb.y) / vb.height) * 100;
-      const span = document.createElement('span');
-      span.className = 'reveal-trait';
-      span.textContent = label;
-      span.style.left = `${px}%`;
-      span.style.top = `${py}%`;
-      span.style.transform = px < 50
-        ? 'translate(30px, -50%)' : 'translate(calc(-100% - 30px), -50%)';
-      container.appendChild(span);
+    const k = rect.width / vb.width;                 // screen px per SVG unit
+    const stars = [];
+    for (const use of svg.querySelectorAll(':scope > use')) {
+      const m = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*\)(?:\s*scale\(\s*([\d.]+))?/.exec(use.getAttribute('transform') || '');
+      if (m) stars.push({ x: +m[1], y: +m[2], r: 105 * (m[3] ? +m[3] : 0.3) });
+    }
+    if (!stars.length) return;
+    const segs = [];
+    for (const path of svg.querySelectorAll(':scope > g > path, :scope > path')) {
+      const nums = (path.getAttribute('d') || '').match(/-?[\d.]+/g);
+      if (!nums) continue;
+      for (let i = 0; i + 3 < nums.length; i += 2) segs.push([+nums[i], +nums[i + 1], +nums[i + 2], +nums[i + 3]]);
+    }
+    const cx = stars.reduce((t, s) => t + s.x, 0) / stars.length;
+    const cy = stars.reduce((t, s) => t + s.y, 0) / stars.length;
+    const span = Math.hypot(vb.width, vb.height);
+
+    // Label sizes, measured in place, then converted to SVG units.
+    const spans = traits.slice(0, 3).map((label) => {
+      const el = document.createElement('span');
+      el.className = 'reveal-trait';
+      el.textContent = label;
+      el.style.visibility = 'hidden';
+      container.appendChild(el);
+      const r = el.getBoundingClientRect();
+      return { el, w: r.width / k, h: r.height / k };
     });
+
+    const pad = 10 / k;                              // breathing room, 10 screen px
+    const gap = 14 / k;                              // between star and text
+    const segHitsBox = ([x1, y1, x2, y2], b) => {
+      // Liang-Barsky clip of the segment against the padded box.
+      let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1;
+      const edges = [[-dx, x1 - (b.x - pad)], [dx, (b.x + b.w + pad) - x1], [-dy, y1 - (b.y - pad)], [dy, (b.y + b.h + pad) - y1]];
+      for (const [pp, q] of edges) {
+        if (pp === 0) { if (q < 0) return false; continue; }
+        const t = q / pp;
+        if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+        else { if (t < t0) return false; if (t < t1) t1 = t; }
+      }
+      return true;
+    };
+    const circleHitsBox = (s, b) => {
+      const nx = Math.max(b.x, Math.min(s.x, b.x + b.w)), ny = Math.max(b.y, Math.min(s.y, b.y + b.h));
+      return Math.hypot(s.x - nx, s.y - ny) < s.r + pad * 0.5;
+    };
+    const boxesHit = (a, b) => !(a.x + a.w + pad < b.x || b.x + b.w + pad < a.x || a.y + a.h + pad < b.y || b.y + b.h + pad < a.y);
+    // How far the art may be overflowed before the label leaves the screen.
+    const room = {
+      left: rect.left / k - 8 / k, right: (window.innerWidth - rect.right) / k - 8 / k,
+      top: rect.top / k - 8 / k, bottom: (window.innerHeight - rect.bottom) / k - 8 / k,
+    };
+
+    const DIRS = [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+      const a = (deg * Math.PI) / 180; return [Math.cos(a), -Math.sin(a)];
+    });
+    const placed = []; const usedStars = [];
+    for (const lab of spans) {
+      let best = null;
+      for (const s of stars) {
+        if (usedStars.includes(s)) continue;
+        const ox = s.x - cx, oy = s.y - cy; const olen = Math.hypot(ox, oy) || 1;
+        for (const [dx, dy] of DIRS) {
+          // Box touching the star's edge on side (dx, dy); text reads away from it.
+          const ax = s.x + dx * (s.r + gap), ay = s.y + dy * (s.r * 0.6 + gap);
+          const b = {
+            x: dx > 0.3 ? ax : dx < -0.3 ? ax - lab.w : ax - lab.w / 2,
+            y: dy > 0.3 ? ay : dy < -0.3 ? ay - lab.h : ay - lab.h / 2,
+            w: lab.w, h: lab.h,
+          };
+          let score = 0;
+          for (const sg of segs) if (segHitsBox(sg, b)) score += 1000;
+          for (const st of stars) if (circleHitsBox(st, b)) score += 1000;
+          for (const pb of placed) if (boxesHit(pb, b)) score += 5000;
+          // Off the screen edge.
+          const over = Math.max(0, vb.x - b.x - room.left) + Math.max(0, b.x + b.w - (vb.x + vb.width) - room.right)
+                     + Math.max(0, vb.y - b.y - room.top) + Math.max(0, b.y + b.h - (vb.y + vb.height) - room.bottom);
+          score += over * 20;
+          // Outward: direction agrees with star-from-centre, and the label is far out.
+          score -= 60 * ((dx * ox + dy * oy) / olen);
+          score -= 120 * (Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy) / span);
+          // Spread: keep away from stars already carrying a label.
+          for (const u of usedStars) score += 140 * Math.max(0, 1 - Math.hypot(s.x - u.x, s.y - u.y) / (span * 0.45));
+          if (!best || score < best.score) best = { score, b, s };
+        }
+      }
+      if (!best) continue;
+      placed.push(best.b); usedStars.push(best.s);
+      lab.el.style.left = `${((best.b.x - vb.x) / vb.width) * 100}%`;
+      lab.el.style.top = `${((best.b.y - vb.y) / vb.height) * 100}%`;
+      lab.el.style.transform = 'none';
+      lab.el.style.visibility = '';
+    }
   }
 
   function conRow(abbrev) {
@@ -1743,12 +1926,24 @@
       $('birthdateForm').hidden = false;
       $('birthdateInput').focus();
     });
+    // Free text, read back as they type so they can see it was understood.
+    const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                         'August', 'September', 'October', 'November', 'December'];
+    const describeDate = ({ month, day, year }) =>
+      `${day} ${MONTH_NAMES[month - 1]}${year ? ' ' + year : ''}`;
+    $('birthdateInput').addEventListener('input', () => {
+      const text = $('birthdateInput').value.trim();
+      const parsed = text ? parseSpokenDate(text) : null;
+      $('birthdateForm').classList.toggle('is-understood', !!parsed);
+      bdSetHeard(!text ? '' : parsed ? `${describeDate(parsed)} — press Enter`
+                                     : 'Try something like “5 March 1998”');
+    });
     $('birthdateForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const value = $('birthdateInput').value; // yyyy-mm-dd
-      if (!value) return;
-      const [year, month, day] = value.split('-').map(Number);
-      handleBirthdateFound({ month, day, year });
+      const parsed = parseSpokenDate($('birthdateInput').value);
+      if (!parsed) { flash('birthdateInput'); bdSetHeard('Try something like “5 March 1998”'); return; }
+      bdSetHeard(describeDate(parsed));
+      handleBirthdateFound(parsed);
     });
 
     /* --- the card prompt (scene 3) --- */
@@ -1763,6 +1958,7 @@
       // From the opening sky the experience starts at scene 1. Opened straight
       // onto a later scene (?scene=N), stay there and say its narration again,
       // now that the browser will let it be heard.
+      preloadClips(Object.values(NARRATION).flat());
       if (state.scene === 0) setScene(1);
       else startSceneNarration();
     };
@@ -1921,6 +2117,7 @@
         case '-': case '_': state.fov = clampFov(state.fov + 8); draw(); break;
         case ' ': e.preventDefault(); $('playBtn').click(); break;
         case 'n': case 'N': goLive(); break;
+        case 'h': case 'H': toggleUiHidden(); break;
         case 'Enter': case 'y': case 'Y':
           acceptReady();     // no-ops unless the gate is up on scene 1
           break;
@@ -1980,6 +2177,26 @@
     };
     window.addEventListener('pointerdown', start, { once: true });
     window.addEventListener('keydown', start, { once: true });
+  }
+
+  /*
+   * H hides the camera previews and every on-screen control (compass, Explore,
+   * Train Objects, scene switcher, panels), leaving only the experience itself.
+   * The cameras keep running underneath, so shape and gesture detection carry on.
+   * Remembered in this browser, so an installation stays clean across reloads.
+   */
+  const UI_HIDDEN_KEY = 'tales.uiHidden';
+  function applyUiHidden(hidden) {
+    document.body.classList.toggle('ui-hidden', hidden);
+    try { localStorage.setItem(UI_HIDDEN_KEY, hidden ? '1' : '0'); } catch { /* private mode */ }
+  }
+  function toggleUiHidden() {
+    applyUiHidden(!document.body.classList.contains('ui-hidden'));
+  }
+  function restoreUiHidden() {
+    let saved = null;
+    try { saved = localStorage.getItem(UI_HIDDEN_KEY); } catch { /* private mode */ }
+    if (saved === '1') applyUiHidden(true);
   }
 
   function flash(id) {
@@ -2105,6 +2322,7 @@
       state.date = opening.date;
       state.live = opening.live;
     }
+    restoreUiHidden();
     fillLocationInputs();
     syncTimeInputs();
     initBackdropRate();
@@ -2128,7 +2346,7 @@
 
   window.__sky = { state, get data() { return data; }, get frame() { return frame; },
                    get computed() { return computed; }, computeSky, draw, lookAt, select,
-                   openingMoment, DARK_ENOUGH, SCENES, setScene, revealZodiac,
+                   openingMoment, DARK_ENOUGH, SCENES, setScene, revealZodiac, setCardProgress,
                    NARRATION, REVEAL_CLIPS, narrationClipsFor, playNarration, stopNarration,
                    acceptReady, isAffirmative, AFFIRMATIVES,
                    startGateListening, stopGateListening,

@@ -101,7 +101,16 @@
   // is taken away.
   const LOCKED_CHECK_INTERVAL_MS = 800;
   const LOCKED_MISS_LIMIT = 1; // consecutive misses (at the slower cadence) before releasing
-  const CAPTURE_INTERVAL_MS = 2000; // pause between shots in a burst capture, so there's time to turn the object
+  const CAPTURE_INTERVAL_MS = 2000;
+  // A shape has to stay recognised this long before it counts, so a passing
+  // glimpse never triggers the reveal. Scene 3's ring fills over this time.
+  const CONFIRM_HOLD_MS = 1000;
+  // A single missed frame inside the hold is forgiven; a longer gap restarts it.
+  const CONFIRM_DROPOUT_MS = 300;
+  // How long the full ring shows "got it" before the reveal takes over.
+  const CAPTURED_SHOW_MS = 600;
+  let pendingLabel = null, pendingSince = 0, pendingLastSeen = 0;
+  function reportProgress(p) { if (sky && sky.setCardProgress) sky.setCardProgress(p); } // pause between shots in a burst capture, so there's time to turn the object
 
   function setStatus(msg, kind) {
     statusEl.textContent = msg;
@@ -344,6 +353,23 @@
     // someone remembering to tick a box first. `liveRecognition` only gates
     // the optional glow-and-turn preview on the sky canvas below, which is
     // mainly useful while testing from scene 0 with this panel open.
+    const now = performance.now();
+    if (isMatch && label !== currentLabel) {
+      // Not yet confirmed: run the hold, and fill the ring while it runs.
+      if (label !== pendingLabel || now - pendingLastSeen > CONFIRM_DROPOUT_MS) {
+        pendingLabel = label; pendingSince = now;
+      }
+      pendingLastSeen = now;
+      const p = (now - pendingSince) / CONFIRM_HOLD_MS;
+      reportProgress(Math.min(p, 0.999));
+      if (p < 1) return;
+      reportProgress(1);
+      pendingLabel = null;
+    } else if (!isMatch && pendingLabel && now - pendingLastSeen > CONFIRM_DROPOUT_MS) {
+      pendingLabel = null;
+      reportProgress(0);
+    }
+
     if (isMatch) {
       missStreak = 0;
       if (label !== currentLabel) {
@@ -372,7 +398,16 @@
           // same job a birth date does there. The five circumpolar figures have
           // no reveal art/narration recorded (they're not "signs"), so they stay
           // glow-and-center only (and only when the checkbox above is on).
-          if (isZodiacAbbrev(obj.abbrev) && sky.revealZodiac) sky.revealZodiac(obj.abbrev);
+          // On scene 3 the full ring and its tick stay up for a moment first,
+          // so the visitor sees the shape was captured before the reveal.
+          if (isZodiacAbbrev(obj.abbrev) && sky.revealZodiac) {
+            const abbrev = obj.abbrev;
+            if (sky.state.scene === 3) {
+              setTimeout(() => { if (sky.state.scene === 3 && currentLabel === label) sky.revealZodiac(abbrev); }, CAPTURED_SHOW_MS);
+            } else {
+              sky.revealZodiac(abbrev);
+            }
+          }
         }
       }
     } else if (locked) {
@@ -397,6 +432,7 @@
   function releaseCurrentLabel() {
     missStreak = 0;
     locked = false; // back to checking every frame until the next match
+    if (sky && sky.state.scene === 3) reportProgress(0);   // shape taken away: empty the ring
     if (currentLabel !== null) {
       currentLabel = null;
       if (sky) { sky.state.detected = null; sky.draw(); }

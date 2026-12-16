@@ -22,7 +22,7 @@ with `?scene=N`.
 |---|---|---|
 | 0 | **Sky** | The live sky for the chosen place and moment, over deep-space footage |
 | 1 | **Zodiacs** | Each sign in turn with its story, then "Ready to know your zodiac?" and the microphone opens |
-| 2 | **Birthdate** | Asks for a birth date aloud and listens for it; typing is there as a fallback |
+| 2 | **Birthdate** | Asks for a birth date aloud and listens for it; typing in plain words or numbers is there as a fallback |
 | 3 | **Card** | Names the shape number for the detected sign and opens the camera; a trained shape held up to it triggers the reveal |
 | 4 | **Reveal** | The sign named large, with its three characteristics pinned to individual stars; moves on to scene 5 after five seconds |
 | 5 | **Gestures** | Three topics - love, friendship, career - each chosen by holding a hand gesture up to the camera; shows and plays that reading for the sign |
@@ -82,7 +82,27 @@ which swallows the opening word.
 asked, and on scene 2 once the birth date has been requested. Speaking or tapping
 both work at the gate, and the affirmative matcher is deliberately loose ("yes",
 "yeah", "hell yeah", "sure", "go on") because a gate that accepts one exact word is a
-gate that strands people.
+gate that strands people. Recognition uses interim results, so a "yes" or a full
+date ("march 5th 1998") is acted on while it is still being said rather than after
+the browser's end-of-sentence pause; a month and day with no year is taken after
+0.9 s (`BD_SETTLE_MS`) unless a year follows.
+
+**Birth dates, spoken or typed**, go through one parser, `js/dateParse.js`. It reads
+"march 5th 1998", "the fifth of march", "twenty first of june nineteen ninety",
+"5 March 1998", "mar 5", "05/03/1998", "1998-03-05" and "5.3.98". All-number dates
+are read day first (5/3 is 5 March) unless only month-first makes a date (3/25). The
+typed box reads the date back as you type and turns gold once it is understood.
+
+**Narration timing.** Each scene's voice starts 1 s after the scene appears
+(`NARRATION_START_DELAY_MS`); a topic reading starts 0.25 s after a gesture chooses
+it. Scene 4 moves on 1.5 s after its reveal has finished being spoken (never sooner
+than 5 s, never later than 20 s). Clips are fetched ahead of time: the scene clips at
+the first tap, and a sign's shape, reveal and topic clips as soon as the sign is known.
+
+**Press H** to hide the camera previews and every control (compass, Explore, Train
+Objects, scene switcher). The cameras keep running underneath, so detection carries
+on. The setting is remembered in that browser across reloads; press H again to bring
+them back.
 
 **The camera opens on scenes 3, 5 and 6** and closes when the scene ends. A
 `getUserMedia` stream keeps the device claimed until its tracks are stopped, so

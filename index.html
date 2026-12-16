@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Bodoni:ital,wght@0,400..700;1,400..700&family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
 
@@ -75,7 +75,8 @@
         <p class="bd-heard" id="bdHeard" aria-live="polite"></p>
         <button type="button" id="bdTypeInstead" class="bd-linklike">or type it instead</button>
         <form id="birthdateForm" class="bd-form" hidden>
-          <input type="date" id="birthdateInput" class="bd-input" aria-label="Your birth date" required>
+          <input type="text" id="birthdateInput" class="bd-input" aria-label="Your birth date"
+                 placeholder="e.g. 5 March 1998" autocomplete="off" autocapitalize="off" spellcheck="false" required>
           <button type="submit" class="bd-go" aria-label="Continue">&rarr;</button>
         </form>
       </div>
@@ -93,10 +94,9 @@
          background — not revealed yet, just present — while the card prompt
          plays over it. Same take-over as scenes 1 and 2. -->
     <div id="cardScene" class="card-scene" hidden aria-live="polite">
-      <!-- Camera preview. Small and in the corner: enough for the visitor to see
-           that the card is being looked at and to aim it, without becoming the
-           thing on screen. The card-detection model can read frames straight off
-           this element (window.__sky.cameraStream also exposes the stream). -->
+      <!-- Camera. Not shown to the visitor (the ring below says what it sees),
+           but still running: the shape detector reads frames straight off this
+           element (window.__sky.cameraStream also exposes the stream). -->
       <div class="card-cam" id="cardCam" hidden>
         <video id="cardCamVideo" class="card-cam-video" autoplay muted playsinline></video>
         <p class="card-cam-label" id="cardCamLabel">looking&hellip;</p>
@@ -108,7 +108,15 @@
         <!-- Filled in by renderCardScene with the shape number for the detected
              sign, so it is never showing a stale or hard-coded number. -->
         <p class="card-title" id="cardTitle"></p>
-        <p class="card-hint">tap to continue</p>
+        <!-- Fills while a recognised shape is held up; full means captured. -->
+        <div class="card-ring" id="cardRing" aria-hidden="true">
+          <svg viewBox="0 0 56 56">
+            <circle class="card-ring-track" cx="28" cy="28" r="24"></circle>
+            <circle class="card-ring-fill" cx="28" cy="28" r="24"></circle>
+            <path class="card-ring-tick" d="M19 28.5l6 6 12-13"></path>
+          </svg>
+        </div>
+        <p class="card-hint" id="cardRingLabel">hold your shape up to the camera</p>
       </div>
     </div>
 
@@ -425,14 +433,15 @@
      to keep serving a stale js/app.js or js/handGestures.js even across a hard
      reload. Bump CACHE_BUST (find-and-replace the value below) after editing
      any local script, so its URL is one the browser has never cached. -->
-<script src="data/catalog.js?v=15"></script>
-<script src="js/astro.js?v=15"></script>
-<script src="js/sky.js?v=15"></script>
-<script src="js/readings.js?v=15"></script>
-<script src="js/handGestures.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="data/catalog.js?v=18"></script>
+<script src="js/astro.js?v=18"></script>
+<script src="js/sky.js?v=18"></script>
+<script src="js/readings.js?v=18"></script>
+  <script src="js/dateParse.js?v=18"></script>
+  <script src="js/handGestures.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 <!-- objectTrainer.js loads MediaPipe Tasks Vision itself via a dynamic import,
      since it's an ES module (vision_bundle.mjs) rather than a classic script. -->
-<script src="js/objectTrainer.js?v=15"></script>
+<script src="js/objectTrainer.js?v=18"></script>
 </body>
 </html>
